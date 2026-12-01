@@ -3,7 +3,7 @@ import type { Meta } from "@/lib/types";
 const meta: Meta = {
   slug: "thinking",
   title: "Thinking",
-  line: "The agent's reasoning condenses into its label. While it thinks the lines stream under a rippling “Thinking”; when it ends they fold up, bottom line first, into “Thought for 12s”, where they sit as a folded note, a stack of paper edges as thick as the reasoning, and pour back out on click.",
+  line: "The agent's reasoning condenses into its label. While it thinks the lines stream under a rippling “Thinking”; when it ends they fold up, bottom line first, into “Thought for 12s”, where they sit as one quiet line, and pour back out on click.",
   aka: ["reasoning", "chain of thought", "collapsible"],
   category: "Agent",
   tier: "free",

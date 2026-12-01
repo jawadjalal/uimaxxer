@@ -6,9 +6,9 @@ const PROMPT =
   "/plan Move the Stripe webhook in @app/api/stripe/route.ts onto the job queue, retry failed events with backoff, and have @tests-02 write the failing test first.";
 
 const MODELS = [
-  { id: "opus", label: "Opus 5.5" },
-  { id: "sonnet", label: "Sonnet 5.5" },
-  { id: "haiku", label: "Haiku 5.5" },
+  { id: "opus", label: "Opus 5.5", usd: 0.6 },
+  { id: "sonnet", label: "Sonnet 5.5", usd: 0.12 },
+  { id: "haiku", label: "Haiku 5.5", usd: 0.03 },
 ];
 
 const TRIGGERS = [
@@ -49,12 +49,12 @@ export default function ComposerDemo() {
   const [run, setRun] = useState(0);
   const [value, setValue] = useState(PROMPT);
   const [status, setStatus] = useState<ComposerStatus>("ready");
-  const [captain, setCaptain] = useState<CaptainSettings>({ ...DEFAULT_CAPTAIN, enabled: false, crew: "sonnet" });
+  const [captain, setCaptain] = useState<CaptainSettings>({ ...DEFAULT_CAPTAIN, enabled: false });
   const [files] = useState(attachments);
   const box = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
 
-  // Frame 0 is the typed prompt for one agent. Once it is on screen, the Captain switch flips by itself, once.
+  // Frame 0 is the typed prompt for one agent. Once it is on screen, the crew dial pulls itself out to 12, once.
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -79,7 +79,7 @@ export default function ComposerDemo() {
   const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
 
   return (
-    <div ref={box} className="mx-auto flex h-[380px] w-full max-w-[600px] flex-col justify-end">
+    <div ref={box} className="mx-auto flex h-[340px] w-full max-w-[600px] flex-col justify-end">
       <CaptainComposer
         key={run}
         value={value}

@@ -1,63 +1,84 @@
 "use client";
-// uimaxxer · Hold to confirm, MIT. The fill runs at the speed of time, linear, and an early release snaps it back in 200ms. Delight: the fill reports its progress, so other parts (Approval's command) can draw with your hold.
+// uimaxxer · Hold to confirm, MIT. A key you hold down until it bottoms out: its face sinks onto its base at the speed of time while the colour wipes through it, so depth and fill both are the progress. Let go early and it springs back up; bottom out and it lands with a small thunk. Delight: the fill reports its progress, so other parts (Approval's command, a strike through a name) draw with your hold.
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue } from "motion/react";
 import { forwardRef, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { EASE, cx } from "@/registry/captain/ui/captain";
-import { Icon, type IconName } from "@/registry/captain/ui/icons";
+import { Icon } from "@/registry/captain/ui/icons";
 
 type HoldToConfirmProps = {
-  /** The label, e.g. "Delete branch". */
+  /** The label, e.g. "Hold to delete". */
   children: ReactNode;
   onConfirm: () => void;
   /** How long to hold, in ms. */
   duration?: number;
-  icon?: IconName;
-  /** Shown once confirmed, e.g. "Deleted". */
+  /** Shown once confirmed, e.g. "Deleted". Defaults to the label. */
   doneLabel?: ReactNode;
-  /** danger: a tinted fill. solid: a full danger fill, for a hold that is the whole moment. ink: the primary colour. */
-  tone?: "danger" | "solid" | "ink";
-  size?: "sm" | "md" | "lg";
-  /** Return to idle this many ms after confirming. `null` keeps the done state. */
+  /** ink: the primary colour. danger: the danger colour. */
+  tone?: "ink" | "danger" | "solid";
+  size?: "md" | "lg";
+  /** A solid primary key, for the one action that matters most. The fill sweeps over it. */
+  solid?: boolean;
+  /** Return to idle this many ms after confirming. null keeps it pressed down. */
   resetAfter?: number | null;
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
-  /** Called every frame with the fill, 0 to 1. Linear while held, eased on the way back. */
-  onProgress?: (progress: number) => void;
-  /** Pass your own motion value to draw with the hold without re-rendering. The button writes 0 to 1 into it. */
+  /** Pass your own motion value to draw with the hold without re-rendering. The key writes 0 to 1 into it: linear while held, eased on the way back. */
   progress?: MotionValue<number>;
   /** Called when a hold starts (true) and when it ends, early or complete (false). */
   onHoldChange?: (holding: boolean) => void;
 };
 
-const TONES = {
-  danger: "bg-[color-mix(in_srgb,var(--captain-danger)_10%,var(--captain-surface))] text-danger",
-  solid: "bg-[var(--captain-danger)] text-[var(--captain-surface)]",
-  ink: "bg-primary text-primary-ink",
-} as const;
+/** How far the face travels onto its base, in px, and where a plain press already sits. */
+const LIP = 2;
+const PRESS = 1;
+const SPRING_BACK = { type: "spring", stiffness: 760, damping: 17, mass: 0.7 } as const;
+const THUNK = { type: "spring", stiffness: 900, damping: 24, mass: 0.7 } as const;
+
+const CSS = `
+.htc{--h:44px;--lip:${LIP}px;--fill:var(--captain-primary);position:relative;display:inline-flex;vertical-align:top;height:calc(var(--h) + var(--lip));padding:0;border:0;background:none;color:var(--captain-ink);font-family:inherit;font-weight:500;font-size:15px;line-height:20px;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;outline:none}
+.htc[data-size=lg]{--h:52px;font-size:16px}
+.htc[data-tone=danger]{--fill:var(--captain-danger)}
+.htc::before{content:"";position:absolute;inset:var(--lip) 0 0;border-radius:var(--captain-radius-inner,4px);background:var(--captain-edge);z-index:-1}
+.htc:focus-visible::before{outline:2px solid var(--captain-accent);outline-offset:2px}
+.htc:disabled{cursor:not-allowed;opacity:.45}
+.htc-face{position:relative;display:grid;place-items:center;width:100%;height:var(--h);padding:0 20px;overflow:hidden;border-radius:var(--captain-radius-inner,4px);background:var(--captain-surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--captain-ink) 38%,transparent),inset 0 1px 0 var(--captain-highlight);will-change:transform;transition:background-color .18s,color .18s}
+@media(hover:hover) and (pointer:fine){.htc[data-state=idle]:hover:not(:disabled):not([data-solid]) .htc-face{background:color-mix(in srgb,var(--captain-surface),var(--captain-ink) 4%)}}
+.htc-cell{grid-area:1/1;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:opacity .12s}
+.htc-cell[data-off]{opacity:0;visibility:hidden}
+.htc-fill{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--fill) 30%,transparent)}
+.htc[data-solid] .htc-face{background:var(--captain-primary);color:var(--captain-primary-ink);box-shadow:none}
+.htc[data-solid] .htc-fill{background:color-mix(in srgb,var(--fill) 60%,transparent)}
+.htc[data-state=done] .htc-face{background:var(--captain-primary);color:var(--captain-primary-ink);box-shadow:none}
+.htc[data-state=done] .htc-fill{opacity:0}
+@media(prefers-reduced-motion:reduce){.htc-face,.htc-cell{transition:none}}
+`;
 
 export const HoldToConfirm = forwardRef<HTMLButtonElement, HoldToConfirmProps>(function HoldToConfirm(
-  { children, onConfirm, duration = 1600, icon, doneLabel, tone = "danger", size = "md", resetAfter = 2200, disabled, className, onProgress, progress, onHoldChange, ...rest },
+  { children, onConfirm, duration = 1200, doneLabel, tone = "danger", size = "md", solid, resetAfter = 2200, disabled, className, progress, onHoldChange, ...rest },
   ref,
 ) {
   const own = useMotionValue(0);
   const p = progress ?? own;
+  const y = useMotionValue(0);
   const reduce = useReducedMotion();
-  const progressRef = useRef(onProgress);
-  progressRef.current = onProgress;
-  const holdRef = useRef(onHoldChange);
-  holdRef.current = onHoldChange;
-  useMotionValueEvent(p, "change", (v) => progressRef.current?.(v));
-  const clip = useTransform(p, (v) => `inset(0 ${(1 - v) * 100}% 0 0)`);
+  const width = useTransform(p, (v) => `${Math.min(1, Math.max(0, v)) * 100}%`);
   const [state, setState] = useState<"idle" | "holding" | "done">("idle");
   const stateRef = useRef(state);
   stateRef.current = state;
   const anim = useRef<AnimationPlaybackControls | null>(null);
   const confirmRef = useRef(onConfirm);
   confirmRef.current = onConfirm;
+  const holdRef = useRef(onHoldChange);
+  holdRef.current = onHoldChange;
   const reset = useRef<ReturnType<typeof setTimeout> | null>(null);
   const origin = useRef<DOMRect | null>(null);
   const descId = useId();
+
+  // The face sinks with the hold. With reduced motion it stays put and only the colour moves.
+  useMotionValueEvent(p, "change", (v) => {
+    if (stateRef.current === "holding" && !reduce) y.set(PRESS + Math.min(1, Math.max(0, v)) * (LIP - PRESS));
+  });
 
   useEffect(() => () => {
     anim.current?.stop();
@@ -67,20 +88,26 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, HoldToConfirmProps>(f
   const finish = () => {
     setState("done");
     holdRef.current?.(false);
+    if (!reduce) {
+      y.set(LIP + 1.4);
+      animate(y, LIP, THUNK);
+    }
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(12);
     confirmRef.current();
-    if (resetAfter !== null) {
-      reset.current = setTimeout(() => {
-        setState("idle");
-        animate(p, 0, { duration: reduce ? 0 : 0.2, ease: EASE });
-      }, resetAfter);
-    }
+    if (resetAfter === null) return;
+    reset.current = setTimeout(() => {
+      setState("idle");
+      animate(p, 0, { duration: reduce ? 0 : 0.2, ease: EASE });
+      animate(y, 0, reduce ? { duration: 0 } : SPRING_BACK);
+    }, resetAfter);
   };
 
   const start = () => {
     if (disabled || stateRef.current !== "idle") return;
     setState("holding");
+    stateRef.current = "holding";
     holdRef.current?.(true);
+    if (!reduce) y.set(PRESS);
     anim.current?.stop();
     // Time passes linearly, so the fill does too. Resume from wherever a snap-back left it.
     anim.current = animate(p, 1, { duration: ((1 - p.get()) * duration) / 1000, ease: "linear", onComplete: finish });
@@ -90,9 +117,11 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, HoldToConfirmProps>(f
     if (stateRef.current !== "holding") return;
     anim.current?.stop();
     setState("idle");
+    stateRef.current = "idle";
     holdRef.current?.(false);
-    // The cancel is fast and eased: the deliberate phase is slow, letting go is near instant.
+    // Deliberate going down, near-instant coming up: the face rebounds past rest.
     anim.current = animate(p, 0, { duration: reduce ? 0.08 : 0.2, ease: EASE });
+    animate(y, 0, reduce ? { duration: 0 } : SPRING_BACK);
   };
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
@@ -121,21 +150,15 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, HoldToConfirmProps>(f
   };
 
   const done = state === "done";
-  const g = size === "sm" ? 15 : size === "lg" ? 18 : 16;
-  // Both labels share one grid cell, so the button never changes width when it flips to done.
+  // Both labels share one grid cell, so the key never changes width when it lands.
   const label = (
-    <span className="grid">
-      <span className={cx("col-start-1 row-start-1 inline-flex items-center justify-center", size === "sm" ? "gap-1.5" : "gap-2", done && doneLabel ? "invisible" : "")}>
-        {done ? <Icon name="check" size={g} /> : icon ? <Icon name={icon} size={g} /> : null}
-        <span>{children}</span>
+    <>
+      <span className="htc-cell" data-off={done ? "" : undefined}>{children}</span>
+      <span className="htc-cell" data-off={done ? undefined : ""}>
+        <Icon name="check" size={size === "lg" ? 18 : 16} />
+        {doneLabel ?? children}
       </span>
-      {doneLabel ? (
-        <span className={cx("col-start-1 row-start-1 inline-flex items-center justify-center", size === "sm" ? "gap-1.5" : "gap-2", done ? "" : "invisible")}>
-          <Icon name="check" size={g} />
-          <span>{doneLabel}</span>
-        </span>
-      ) : null}
-    </span>
+    </>
   );
 
   return (
@@ -146,6 +169,9 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, HoldToConfirmProps>(f
       aria-label={rest["aria-label"]}
       aria-describedby={descId}
       data-state={state}
+      data-tone={tone === "solid" ? "danger" : tone}
+      data-size={size}
+      data-solid={solid || tone === "solid" ? "" : undefined}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -154,28 +180,15 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, HoldToConfirmProps>(f
       onKeyUp={keyUp}
       onBlur={cancel}
       onContextMenu={(e) => e.preventDefault()}
-      className={cx(
-        "raised group relative inline-flex shrink-0 touch-none select-none items-center justify-center rounded-inner font-medium text-ink",
-        "transition-transform duration-150 ease-snap [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]",
-        "before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] disabled:cursor-not-allowed disabled:opacity-45",
-        state === "holding" && "scale-[0.97]",
-        size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-5 text-[15px]" : "h-10 px-4 text-[14px]",
-        className,
-      )}
+      className={cx("htc", className)}
     >
-      <span className="absolute inset-0 rounded-[inherit] transition-colors duration-150 group-hover:bg-hover group-focus-visible:bg-press" />
-      <span className="relative">{label}</span>
-      <motion.span
-        aria-hidden="true"
-        className={cx("absolute inset-0 grid place-items-center rounded-[inherit]", TONES[tone])}
-        style={{ clipPath: clip }}
-      >
+      <style href="uimaxxer-hold-to-confirm" precedence="medium">{CSS}</style>
+      <motion.span className="htc-face" style={{ y }}>
+        <motion.span aria-hidden="true" className="htc-fill" style={{ width }} />
         {label}
       </motion.span>
-      <span id={descId} className="sr-only">{`Press and hold for ${(duration / 1000).toFixed(1)} seconds`}</span>
-      <span className="sr-only" aria-live="polite">
-        {done ? (doneLabel ?? "Confirmed") : ""}
-      </span>
+      <span id={descId} className="sr-only">{done ? "Done" : `Press and hold for ${(duration / 1000).toFixed(1)} seconds`}</span>
+      <span className="sr-only" aria-live="polite">{done ? "Confirmed" : ""}</span>
     </button>
   );
 });

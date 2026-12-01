@@ -3,22 +3,20 @@ import type { Meta } from "@/lib/types";
 const meta: Meta = {
   slug: "hold-to-confirm",
   title: "Hold to confirm",
-  line: "Press and hold to confirm something you cannot undo. The fill runs at the speed of time, an early release snaps back in 200ms, and it reports its progress so other parts can draw with your hold.",
+  line: "A key you hold down until it bottoms out. Its face sinks onto its base at the speed of time while the colour wipes through it; let go early and it springs back up, hold on and it lands with a thunk. It reports its progress, so other parts can draw with your hold.",
   category: "Buttons & inputs",
   tier: "free",
   files: ["registry/captain/ui/hold-to-confirm.tsx"],
   deps: ["motion"],
   props: [
-    { name: "children", type: "ReactNode", note: "The label, e.g. Delete branch." },
+    { name: "children", type: "ReactNode", note: "The label, e.g. Hold to delete." },
     { name: "onConfirm", type: "() => void", note: "Called once the hold completes." },
-    { name: "duration", type: "number", default: "1600", note: "Hold length in ms. The fill is linear because time is." },
-    { name: "icon", type: "IconName", note: "Leading icon. Turns into a check when confirmed." },
-    { name: "doneLabel", type: "ReactNode", note: "Label after confirming, e.g. Deleted." },
-    { name: "tone", type: '"danger" | "solid" | "ink"', default: '"danger"', note: "Colour of the fill. solid fills with the full danger colour." },
-    { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', note: "32, 40 or 48px tall. The hit area is always 44px or more." },
-    { name: "resetAfter", type: "number | null", default: "2200", note: "Return to idle after this many ms; null keeps the done state." },
+    { name: "duration", type: "number", default: "1200", note: "Hold length in ms. The fill is linear because time is." },
+    { name: "doneLabel", type: "ReactNode", note: "Label after confirming, with a check, e.g. Deleted." },
+    { name: "tone", type: '"danger" | "ink"', default: '"danger"', note: "Colour of the label and the fill." },
+    { name: "size", type: '"md" | "lg"', default: '"md"', note: "44 or 52px tall, plus the 4px base. Always a touch-sized target." },
+    { name: "resetAfter", type: "number | null", default: "2200", note: "Return to idle after this many ms; null keeps the key pressed down." },
     { name: "progress", type: "MotionValue<number>", note: "Your own motion value; the hold writes 0 to 1 into it every frame, so you can draw with it without re-rendering." },
-    { name: "onProgress", type: "(p: number) => void", note: "Called every frame with the fill." },
     { name: "onHoldChange", type: "(holding: boolean) => void", note: "A hold started or ended." },
   ],
   keys: [["Space (hold)", "Fill"], ["Enter (hold)", "Fill"]],
@@ -30,8 +28,8 @@ const meta: Meta = {
   ],
   usage: `import { HoldToConfirm } from "@/components/ui/hold-to-confirm"
 
-<HoldToConfirm icon="trash" doneLabel="Deleted" onConfirm={deleteBranch}>
-  Delete branch
+<HoldToConfirm doneLabel="Deleted" onConfirm={deleteBranch}>
+  Hold to delete branch
 </HoldToConfirm>`,
   ref: { name: "Emil Kowalski, hold to delete", url: "https://emilkowal.ski/ui/building-a-hold-to-delete-component" },
   stage: { height: 340 },

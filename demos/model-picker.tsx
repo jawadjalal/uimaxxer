@@ -10,7 +10,7 @@ const MODELS = [
 ];
 
 const SAMPLE =
-  "The retry handler charges again because it keys on the request, not the Stripe event. Store event.id before charging and return 200 if you have seen it. I would also move the email send after the commit, so a rollback never mails a receipt.";
+  "The retry handler charges again because it keys on the request, not the Stripe event. Store event.id before charging and return 200 if you have seen it.";
 
 export default function ModelPickerDemo() {
   return (

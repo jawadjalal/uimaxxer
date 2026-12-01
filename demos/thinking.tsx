@@ -27,8 +27,8 @@ export default function ThinkingDemo() {
   }, [n, done]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[600px] flex-col gap-5 py-2">
-      <p className="ml-auto max-w-[80%] text-right text-[17px] leading-[1.5] font-medium tracking-[-0.01em] text-ink">{ASK}</p>
+    <div className="mx-auto flex w-full max-w-[600px] flex-col gap-5">
+      <p className="ml-auto max-w-[85%] rounded-shell bg-sink px-3.5 py-2.5 text-[15px] leading-[1.55] text-ink">{ASK}</p>
       <div className="flex flex-col gap-2">
         <Thinking active={!done} openWhileActive>
           {REASONING.slice(0, n)}

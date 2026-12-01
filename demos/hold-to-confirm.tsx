@@ -3,40 +3,36 @@ import { motion, useMotionValue, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { cx } from "@/registry/captain/ui/captain";
 import { HoldToConfirm } from "@/registry/captain/ui/hold-to-confirm";
+import { Icon } from "@/registry/captain/ui/icons";
 
-// One destructive action, as the whole moment: the hold strikes the branch out as it fills.
+// One destructive action as the whole moment: the hold strikes the branch name out as the key sinks.
 export default function HoldToConfirmDemo() {
   const [gone, setGone] = useState(false);
   const strike = useMotionValue(0);
   const reduce = useReducedMotion();
   const back = useRef<ReturnType<typeof setTimeout> | null>(null);
   return (
-    <div className="lifted mx-auto w-full max-w-[460px] rounded-shell p-6">
-      <p className={cx("display relative w-fit text-[30px] font-medium leading-[1.15] transition-colors duration-200", gone ? "text-ink-3" : "text-ink")}>
+    <div className="mx-auto flex w-full max-w-[440px] flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className={cx("relative w-fit font-mono text-[16px] leading-6 transition-colors duration-200", gone ? "text-ink-3" : "text-ink")}>
         agent/pricing-table
         <motion.span
           aria-hidden="true"
-          className="absolute inset-x-[-2px] top-[54%] h-[3px] origin-left rounded-chip bg-danger"
+          className="absolute inset-x-[-2px] top-1/2 h-[1.5px] origin-left bg-danger"
           style={{ scaleX: reduce ? undefined : strike, opacity: reduce ? strike : 1 }}
         />
       </p>
-      <p className="tnum mt-2 text-[14px] text-ink-3">14 commits, merged into main 2 days ago</p>
       <HoldToConfirm
-        size="lg"
-        tone="solid"
-        icon="trash"
-        doneLabel="Branch deleted"
-        duration={1600}
-        resetAfter={2600}
+        doneLabel="Deleted"
         progress={strike}
-        className="mt-6 w-full"
+        className="min-w-40"
         onConfirm={() => {
           setGone(true);
           if (back.current) clearTimeout(back.current);
           back.current = setTimeout(() => setGone(false), 2600);
         }}
       >
-        Hold to delete branch
+        <Icon name="trash" size={16} />
+        Hold to delete
       </HoldToConfirm>
     </div>
   );

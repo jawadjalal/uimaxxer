@@ -1,5 +1,5 @@
 "use client";
-// uimaxxer · Model picker, MIT. Idea: every model streams the same answer at once, at its own real speed, so the pick is a race you watch: bars are time, and the answer streams in full beneath them for the model you point at. Delight: each lane's finish time turns from grey to ink the instant its last word lands, and the fastest is marked.
+// uimaxxer · Model picker, MIT. One idea: choosing a model is watching a race. Every model streams the same answer at once, at its own real speed; each bar is time, pale while it waits for its first token and solid while it writes, and a hairline marks where the fastest finished. Point at a lane and its answer streams in full below.
 import { useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { cx } from "@/registry/captain/ui/captain";
@@ -15,6 +15,8 @@ export type PickerModel = {
   /** US dollars per million input and output tokens. */
   input: number;
   output: number;
+  /** Shown but not pickable, for a model the plan does not include. */
+  disabled?: boolean;
 };
 
 type ModelPickerProps = {
@@ -33,7 +35,7 @@ type ModelPickerProps = {
 };
 
 const TOKENS_PER_WORD = 1.3;
-const money = (n: number) => (n === 0 ? "Free" : n < 0.1 ? `$${n.toFixed(3)}` : `$${n.toFixed(2)}`);
+const money = (n: number) => (n === 0 ? "Free" : n < 0.1 ? "$" + n.toFixed(3) : "$" + n.toFixed(2));
 export const costPerTask = (m: PickerModel, t: { input: number; output: number }) => (t.input * m.input + t.output * m.output) / 1e6;
 
 /** Words shown and seconds on the clock for one model, t ms after the start. */
@@ -51,18 +53,17 @@ function lane(m: PickerModel, words: string[], spoken: number, t: number) {
 }
 
 export function ModelPicker({ models, value, defaultValue, onValueChange, sample, task, prompt, className, ...rest }: ModelPickerProps) {
-  const [inner, setInner] = useState(defaultValue ?? models[0]?.id ?? "");
+  const [inner, setInner] = useState(defaultValue ?? models.find((m) => !m.disabled)?.id ?? "");
   const picked = value ?? inner;
   const words = sample.split(/(\s+)/).filter(Boolean);
   const spoken = words.filter((w) => w.trim()).length;
   const finish = (m: PickerModel) => m.ttft + ((1000 * TOKENS_PER_WORD) / m.tps) * spoken;
   const longest = Math.max(...models.map(finish));
-  const winner = models.reduce<PickerModel | undefined>((w, m) => (!w || finish(m) < finish(w) ? m : w), undefined)?.id;
+  const winner = models.reduce<PickerModel | undefined>((w, m) => (!w || finish(m) < finish(w) ? m : w), undefined);
+  const mark = winner && longest ? (finish(winner) / longest) * 100 : 0;
   // It opens on the finished race, so the result is never blank, then runs it once shortly after load.
   const [t, setT] = useState(longest);
   const [run, setRun] = useState(0); // bump to race again
-  // The answer pane follows the pointer or focus, and rests on the picked model.
-  const [preview, setPreview] = useState<string | null>(null);
   const opts = useRef<Array<HTMLButtonElement | null>>([]);
   const reduce = useReducedMotion();
   const id = useId();
@@ -92,6 +93,7 @@ export function ModelPicker({ models, value, defaultValue, onValueChange, sample
   }, [run, longest, reduce]);
 
   const select = (m: PickerModel) => {
+    if (m.disabled) return;
     if (value === undefined) setInner(m.id);
     onValueChange?.(m.id);
   };
@@ -100,40 +102,45 @@ export function ModelPicker({ models, value, defaultValue, onValueChange, sample
     const to = e.key === "ArrowDown" ? (i + 1) % n : e.key === "ArrowUp" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
     if (to < 0) return;
     e.preventDefault();
+    // Selection follows focus, so the answer below always belongs to the lane you are on.
     opts.current[to]?.focus();
+    const m = models[to]!;
+    if (!m.disabled) select(m);
   };
 
+  if (!models.length) return <p className={cx("rounded-shell border border-dashed border-rim px-4 py-8 text-center text-[13px] text-ink-3", className)}>No models</p>;
+
   return (
-    <div className={cx("@container raised rounded-shell p-2", className)}>
-      <div className="flex items-center gap-3 px-3 pb-2 pt-1.5">
-        <p className="min-w-0 flex-1 truncate text-[14px] text-ink-2">{prompt ?? "The same answer from every model"}</p>
+    <div className={cx("@container rounded-shell border border-rim bg-surface", className)}>
+      <div className="flex items-center gap-3 px-4 pb-1.5 pt-3.5">
+        <p className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-[1.4] text-ink-2">{prompt ?? "The same answer from every model"}</p>
         <button
           type="button"
           onClick={() => setRun((r) => r + 1)}
-          className="key-press relative -mr-1 flex h-8 items-center gap-1.5 rounded-inner px-2.5 text-[13px] font-medium text-ink-2 transition-colors duration-150 before:absolute before:-inset-1.5 before:content-[''] hover:bg-hover hover:text-ink focus-visible:bg-hover"
+          className="relative -me-2 flex h-8 items-center gap-1.5 rounded-inner px-2.5 text-[13px] font-medium text-ink-2 transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-hover hover:text-ink active:bg-press"
         >
           <Icon name="replay" size={15} />
           Race again
         </button>
       </div>
-      <p id={`${id}-answer`} className="sr-only">
+      <p id={id + "-answer"} className="sr-only">
         Every model streams this answer: {sample}
       </p>
       <div
         role="listbox"
         aria-label={rest["aria-label"] ?? "Model"}
         aria-orientation="vertical"
-        aria-describedby={`${id}-answer`}
-        className="flex flex-col gap-0.5"
-        onPointerLeave={() => setPreview(null)}
+        aria-describedby={id + "-answer"}
+        className="flex flex-col gap-0.5 p-2"
       >
         {models.map((m, i) => {
           const on = m.id === picked;
           const l = lane(m, words, spoken, t);
+          const fast = m.id === winner?.id;
           // The bar is time, not progress: it grows with the race clock and freezes where this model finished,
-          // so the finished race still reads as a race (short bars won).
-          const pct = longest ? (l.clock / longest) * 100 : 0;
-          const first = m.id === winner;
+          // so the finished race still reads as a race (short bars won). Pale while it waits, solid while it writes.
+          const waited = longest ? (Math.min(l.clock, m.ttft) / longest) * 100 : 0;
+          const wrote = longest ? (Math.max(0, l.clock - m.ttft) / longest) * 100 : 0;
           return (
             <button
               key={m.id}
@@ -143,81 +150,75 @@ export function ModelPicker({ models, value, defaultValue, onValueChange, sample
               type="button"
               role="option"
               aria-selected={on}
+              aria-disabled={m.disabled || undefined}
               tabIndex={on ? 0 : -1}
               onClick={() => select(m)}
               onKeyDown={(e) => key(e, i)}
-              onPointerEnter={() => setPreview(m.id)}
-              onFocus={() => setPreview(m.id)}
-              onBlur={() => setPreview(null)}
               className={cx(
-                "key-press group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-inner px-3 py-2 text-left transition-colors duration-150 @[560px]:grid-cols-[7.5rem_minmax(0,1fr)_4.5rem_4rem]",
-                on ? "key-cap" : "hover:bg-hover focus-visible:bg-hover",
+                "group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-inner px-3 py-3 text-start transition-colors duration-150 @[560px]:grid-cols-[11rem_minmax(0,1fr)_3.5rem]",
+                "relative before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:transition-colors",
+                on ? "bg-band before:bg-ink" : "hover:bg-hover active:bg-press",
+                m.disabled && "opacity-45",
               )}
             >
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[16px] font-medium text-ink">
-                  {m.name}
-                  {on ? <Icon name="check" size={15} /> : null}
+              <span className="col-start-1 row-start-1 min-w-0">
+                <span className={cx("flex items-center gap-1.5 text-[14.5px] text-ink", on ? "font-semibold" : "font-medium")}>
+                  <span className="truncate">{m.name}</span>
+                  {on ? <Icon name="check" size={16} className="[&_path]:[stroke-width:2.4]" /> : null}
                 </span>
-                <span className="tnum block text-[12.5px] tracking-[0.005em] text-ink-3">
-                  {m.tps} tokens/s<span className="@[560px]:hidden">, {money(costPerTask(m, task))} a {task.label}</span>
+                <span className="tnum block truncate text-[12.5px] text-ink-3">
+                  {m.tps} tokens/s, first token {(m.ttft / 1000).toFixed(1)} s
                 </span>
               </span>
+              <span className="tnum col-start-2 row-start-1 text-end text-[13px] text-ink-2 @[560px]:col-start-3">{money(costPerTask(m, task))}</span>
 
-              {/* The track: a raised bar slides along a recessed well; its length is time. */}
-              <span aria-hidden="true" className="well relative col-span-2 row-start-2 h-9 overflow-hidden rounded-inner @[560px]:col-span-1 @[560px]:col-start-2 @[560px]:row-start-1">
-                <span
-                  className={cx("absolute inset-y-[3px] left-[3px] rounded-shell", on ? "bg-primary" : "raised [.dark_&]:bg-rim-strong [[data-theme=dark]_&]:bg-rim-strong")}
-                  style={{ width: `calc(${pct}% - 6px * ${pct / 100})`, minWidth: l.said ? 6 : 0 }}
-                />
-                {/* Only a short note rides the bar, never the words: the wait for the first token, then a count, just past the bar's end or inside once the bar can hold it. */}
-                {!l.done || l.said > 0 ? (
+              {/* The track: pale while the model waits, solid while it writes. The clock rides the tip of the bar and stops where this model finished. */}
+              <span aria-hidden="true" className="relative col-span-2 row-start-2 me-[4.5rem] h-2 rounded-full bg-[color-mix(in_srgb,var(--captain-ink)_7%,transparent)] @[560px]:col-span-1 @[560px]:col-start-2 @[560px]:row-start-1">
+                <span className="absolute inset-y-0 left-0 overflow-hidden rounded-full" style={{ width: waited + wrote + "%" }}>
+                  <span className="absolute inset-0 bg-[color-mix(in_srgb,var(--captain-ink)_16%,transparent)]" />
                   <span
-                    className={cx(
-                      "tnum absolute inset-y-0 flex items-center whitespace-nowrap text-[12.5px]",
-                      pct > 72 ? (on ? "-translate-x-full pr-2.5 text-primary-ink" : "-translate-x-full pr-2.5 text-ink-2") : "pl-2 text-ink-3",
-                    )}
-                    style={{ left: `calc(${pct}% - 6px * ${pct / 100} + 3px)` }}
-                  >
-                    {l.said === 0 ? `first token in ${(m.ttft / 1000).toFixed(1)} s` : `${Math.round(l.said * TOKENS_PER_WORD)} ${Math.round(l.said * TOKENS_PER_WORD) === 1 ? "token" : "tokens"}`}
+                    className={cx("absolute inset-y-0 right-0", on ? "bg-ink" : "bg-[color-mix(in_srgb,var(--captain-ink)_52%,transparent)]")}
+                    style={{ width: waited + wrote ? (wrote / (waited + wrote)) * 100 + "%" : "0%" }}
+                  />
+                </span>
+                <span className="absolute -inset-y-8 hidden w-px bg-accent opacity-60 @[560px]:block" style={{ left: mark + "%" }} />
+                {i === 0 ? (
+                  <span className="absolute bottom-[calc(100%+9px)] hidden -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-accent-ink @[560px]:block" style={{ left: mark + "%" }}>
+                    fastest finish
                   </span>
                 ) : null}
-              </span>
-
-              {/* Each lane's own finish time, known from its speed: grey while it runs, ink the instant its last word lands. */}
-              <span className="flex flex-col items-end gap-1 @[560px]:col-start-3">
-                <span className={cx("tnum display text-right text-[26px] font-semibold leading-none transition-colors duration-150", !l.done ? "text-ink-3" : first ? "text-accent-ink" : "text-ink")}>
-                  {(l.total / 1000).toFixed(1)}
-                  <span className="text-[14px] font-medium tracking-normal"> s</span>
+                <span
+                  className={cx("tnum absolute top-1/2 ms-2.5 -translate-y-1/2 whitespace-nowrap text-[13px] font-medium transition-colors duration-150", !l.done ? "text-ink-3" : fast ? "text-accent-ink" : "text-ink")}
+                  style={{ left: waited + wrote + "%" }}
+                >
+                  {(l.clock / 1000).toFixed(1)} s{fast && l.done ? <span className="sr-only"> fastest</span> : null}
                 </span>
-                {first && l.done ? <span className="text-[12px] font-medium text-accent-ink">Fastest</span> : null}
               </span>
-              <span className="tnum hidden text-right text-[13px] text-ink-2 @[560px]:block">{money(costPerTask(m, task))}</span>
             </button>
           );
         })}
       </div>
-      <Answer model={models.find((m) => m.id === (preview ?? picked)) ?? models[0]} words={words} spoken={spoken} t={t} />
+      <Answer model={models.find((m) => m.id === picked) ?? models[0]} words={words} spoken={spoken} t={t} task={task} />
     </div>
   );
 }
 
 /** The full answer for one model, wrapped and growing at that model's speed. Its height is fixed, so nothing below moves. */
-function Answer({ model, words, spoken, t }: { model?: PickerModel; words: string[]; spoken: number; t: number }) {
+function Answer({ model, words, spoken, t, task }: { model?: PickerModel; words: string[]; spoken: number; t: number; task: { label: string; input: number; output: number } }) {
   if (!model) return null;
   const l = lane(model, words, spoken, t);
   return (
-    <div aria-hidden="true" className="well mx-1 mb-1 mt-2 rounded-inner px-4 py-3">
-      <p className="mb-1 text-[12.5px] text-ink-3">
-        <span className="font-medium text-ink-2">{model.name}</span>
-        {l.said === 0 && !l.done ? `, first token in ${(model.ttft / 1000).toFixed(1)} s` : l.done ? `, answered in ${(l.total / 1000).toFixed(1)} s` : ", streaming"}
+    <div aria-hidden="true" className="border-t border-rim-soft px-4 py-3">
+      <p className="mb-1 flex justify-between text-[12.5px] text-ink-3">
+        <span className="font-medium">{model.name}</span>
+        <span className="tnum">{money(costPerTask(model, task))} per {task.label}</span>
       </p>
       {/* The whole answer sits invisible underneath, so the pane is its final height from the first frame. */}
-      <p className="grid text-[14px] leading-[1.5] text-ink">
+      <p className="grid text-[14px] leading-[1.55] text-ink">
         <span className="invisible col-start-1 row-start-1">{words.join("")}</span>
         <span className="col-start-1 row-start-1">
           {words.slice(0, l.n).join("")}
-          {!l.done ? <span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[3px] bg-accent" /> : null}
+          {!l.done ? <span className="ms-px inline-block h-[1.05em] w-[2px] translate-y-[3px] bg-accent" /> : null}
         </span>
       </p>
     </div>

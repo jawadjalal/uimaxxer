@@ -1,60 +1,62 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Button } from "@/registry/captain/ui/material-button";
 import { Toaster, toast } from "@/registry/captain/ui/toast";
 
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+function FauxApp({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none grid grid-cols-1 gap-6 overflow-hidden bg-ground p-5 sm:grid-cols-[132px_1fr] sm:px-6 ${className}`}>
+      <div className="hidden content-start gap-2.5 sm:grid">
+        {[70, 55, 62, 48, 66, 52].map((w, i) => (
+          <i key={i} className="block h-2 rounded-[2px] bg-rim" style={{ width: `${w}%` }} />
+        ))}
+      </div>
+      <div className="grid content-start gap-3">
+        <i className="block h-3 w-2/5 rounded-[2px] bg-rim" />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="grid gap-2 rounded-[8px] border border-rim-soft p-3">
+            <i className="block h-2 w-1/2 rounded-[2px] bg-rim" />
+            <i className="block h-2 w-5/6 rounded-[2px] bg-rim" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-function merge() {
-  toast.promise(wait(1800), {
-    loading: "Merging #482 into main",
-    success: "Merged #482 into main",
-    description: "14 files, +412 −96",
-    error: "Merge failed",
-  });
-}
-function archive() {
-  toast("Archived run 1187", { description: "Fix invoice rounding, $0.84", action: { label: "Undo", onClick: () => toast("Run 1187 restored") } });
-}
-function deploy() {
-  toast.error("Deploy to staging failed", { description: "Health check timed out after 30s on step 4 of 6." });
-}
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const merge = () => toast.promise(wait(1800), { loading: "Merging #482 into main", success: "Merged #482 into main", description: "14 files, +412 −96", error: "Merge failed" });
+const archive = () => toast("Archived run 1187", { description: "Fix invoice rounding", action: { label: "Undo", onClick: () => toast("Run 1187 restored") } });
+const deploy = () => toast.error("Deploy to staging failed", { description: "Health check timed out", duration: Infinity });
 
 export default function ToastDemo() {
+  const [wide, setWide] = useState(true);
   useEffect(() => {
-    // A deck to look at on load. The merge is a promise, so it lands as done with the time it took.
+    const q = matchMedia("(min-width: 640px)");
+    const set = () => setWide(q.matches);
+    set();
+    q.addEventListener("change", set);
+    // A deck to look at on load, newest in front. The merge is a promise, so it lands as done with the time it took.
     const timers = [
-      setTimeout(
-        () =>
-          toast.promise(wait(450), {
-            loading: "Merging #482 into main",
-            success: "Merged #482 into main",
-            description: "14 files, +412 −96",
-            error: "Merge failed",
-          }),
-        40,
-      ),
-      setTimeout(() => toast("Archived run 1187", { description: "Fix invoice rounding, $0.84", duration: Infinity, action: { label: "Undo", onClick: () => toast("Run 1187 restored") } }), 120),
-      setTimeout(() => toast.error("Deploy to staging failed", { description: "Health check timed out after 30s on step 4 of 6.", duration: Infinity }), 200),
+      setTimeout(() => toast.error("Deploy to staging failed", { description: "Health check timed out", duration: Infinity }), 40),
+      setTimeout(() => toast("Archived run 1187", { description: "Fix invoice rounding", duration: Infinity, action: { label: "Undo", onClick: () => toast("Run 1187 restored") } }), 120),
+      setTimeout(() => toast.promise(wait(450), { loading: "Merging #482 into main", success: "Merged #482 into main", description: "14 files, +412 −96", error: "Merge failed" }), 200),
     ];
     return () => {
+      q.removeEventListener("change", set);
       timers.forEach(clearTimeout);
       toast.dismiss();
     };
   }, []);
   return (
-    <div className="relative mx-auto h-[420px] w-full max-w-[720px] sm:h-[360px]">
-      <div className="flex flex-wrap items-center justify-center gap-1">
-        <button type="button" onClick={merge} className="h-10 rounded-inner key-ink px-4 text-[14.5px] font-medium focus-visible:shadow-[inset_0_0_0_40px_var(--captain-accent-tint)]">
-          Merge #482
-        </button>
-        <button type="button" onClick={archive} className="key-press h-10 rounded-inner px-3.5 text-[14.5px] font-medium text-ink-2 transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover">
-          Archive run
-        </button>
-        <button type="button" onClick={deploy} className="key-press h-10 rounded-inner px-3.5 text-[14.5px] font-medium text-ink-2 transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover">
-          Deploy to staging
-        </button>
+    <div data-stage="" className="relative mx-auto h-[440px] w-full max-w-[640px] overflow-hidden rounded-[12px] border border-rim-soft">
+      <FauxApp className="absolute inset-0 pt-16!" />
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 border-b border-rim-soft bg-surface px-4 py-2.5">
+        <Button size="sm" material="ink" colour="graphite" onClick={merge}>Merge #482</Button>
+        <Button size="sm" material="ink" colour="paper" onClick={archive}>Archive run</Button>
+        <Button size="sm" material="ink" colour="paper" onClick={deploy}>Deploy</Button>
       </div>
-      <Toaster inline expand position="bottom-center" width={480} duration={10000} />
+      <Toaster inline position={wide ? "bottom-right" : "bottom-center"} width={340} duration={10000} />
     </div>
   );
 }

@@ -1,21 +1,23 @@
 "use client";
-// uimaxxer · Material button, MIT. One button, four materials, each with its own press:
-//   aqua    jelly. A five-stop OKLCH face, a gloss cap inset 3px, a screen rim light and a colour-burn rim.
-//           The press squashes it and the cap; it wobbles back once. The look is measured from heyclicky.com.
+// uimaxxer · Material button, MIT. One idea: a button is an object with a pressed depth, and its material decides how it moves.
+//   aqua    jelly. A five-stop OKLCH face, a gloss cap inset 3px, a screen rim light and a colour-burn rim. The press squashes it and the cap; it wobbles back once. Measured from heyclicky.com.
 //   key     a keycap. The face sits on its own base and travels down into it.
 //   rubber  squashes under the thumb and keeps its volume.
-//   ink     the flat block. Sinks half a pixel.
-// Colour is a hue and a chroma, so every material builds its own face from it. Delight: the default button breathes.
+//   ink     the flat block. Sinks half a pixel. With colour="graphite" it is the page's own ink, so it follows light and dark.
+// One spring drives all four. Colour is one base colour per button: the named ones are a hue and a chroma; accent, danger,
+// graphite and paper read the --captain-* tokens. Every face, rim and base is derived from it with relative OKLCH, so a
+// changed accent, a dark theme or a new radius reaches the button with no prop. Delight: the default button breathes.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ButtonHTMLAttributes, type CSSProperties } from "react";
 
 export type Material = "aqua" | "key" | "rubber" | "ink";
-export type Colour = "sky" | "signal" | "moss" | "cobalt" | "graphite";
+export type Colour = "sky" | "signal" | "moss" | "cobalt" | "graphite" | "accent" | "danger" | "paper";
 export type Shape = "square" | "soft" | "pill";
 
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color"> & {
   material?: Material;
+  /** sky, signal, moss and cobalt are fixed hues. accent and danger follow your tokens; graphite is the page's ink; paper is its surface. */
   colour?: Colour;
-  /** Defaults to the material's own: pill for aqua and rubber, soft for key, square for ink. */
+  /** Defaults to the material's own: pill for aqua and rubber, soft for key, square for ink. Square and soft follow --captain-radius. */
   shape?: Shape;
   size?: "sm" | "md" | "lg";
   /** The default action of a screen: breathes slowly until pressed. */
@@ -24,8 +26,12 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color">
   loading?: boolean;
 };
 
-/** OKLCH hue and chroma. */
-export const COLOURS: Record<Colour, [number, number]> = { sky: [250, 0.13], signal: [42, 0.19], moss: [138, 0.1], cobalt: [262, 0.23], graphite: [260, 0.012] };
+/** OKLCH hue and chroma. For accent, danger, graphite and paper this only approximates a swatch: the button reads the live token. */
+export const COLOURS: Record<Colour, [number, number]> = {
+  sky: [250, 0.13], signal: [42, 0.19], moss: [138, 0.1], cobalt: [262, 0.23], graphite: [260, 0.012],
+  accent: [42, 0.19], danger: [30, 0.17], paper: [90, 0.004],
+};
+const TOKEN: Partial<Record<Colour, string>> = { accent: "var(--captain-accent)", danger: "var(--captain-danger)" };
 /** Light oranges read pink at aqua's lightness, so aqua runs warmer. */
 const AQUA_HUE: Partial<Record<Colour, number>> = { signal: 60 };
 const MATERIAL: Record<Material, { shape: Shape; face: number; k: number; c: number }> = {
@@ -36,24 +42,25 @@ const MATERIAL: Record<Material, { shape: Shape; face: number; k: number; c: num
 };
 const H = { sm: 32, md: 40, lg: 48 } as const;
 
-const CSS = `
-.umb{--press:0;appearance:none;border:0;margin:0;padding:0 16px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
-  position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h);font:500 14px/20px var(--captain-font,ui-sans-serif,system-ui);
-  letter-spacing:-.006em;white-space:nowrap;will-change:transform;outline:none}
+// The rules sit in the components layer, so a utility class (mt-5, w-full) on the button still wins. --b is the base colour. Every face is oklch(from var(--b) L calc(c*k) h): the lightness is the material's, the hue and chroma are the colour's.
+const CSS = `@layer components{
+.umb{--press:0;--umb-light:#fff;--umb-dark:#101012;appearance:none;border:0;margin:0;padding:0 16px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:max(var(--h),var(--umb-tap,0px));font:500 14px/20px var(--captain-font,ui-sans-serif,system-ui);
+  letter-spacing:-.006em;white-space:nowrap;will-change:transform;outline:none;color:var(--label)}
+@media (pointer:coarse){.umb{--umb-tap:44px}}
 .umb[data-size=lg]:not([data-material=aqua]){font-size:16px}
-.umb[data-shape=square]{border-radius:4px}.umb[data-shape=soft]{border-radius:12px}.umb[data-shape=pill]{border-radius:999px}
+.umb[data-shape=square]{border-radius:var(--captain-radius,4px)}.umb[data-shape=soft]{border-radius:calc(var(--captain-radius,4px)*2.5)}.umb[data-shape=pill]{border-radius:999px}
 .umb>i{position:absolute;pointer-events:none;border-radius:inherit}
 .umb>.umb-l{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px}
-/* Graphite ink is the page's own ink, so in dark it turns light with the page, like every primary action. */
-.dark .umb[data-material=ink][data-colour=graphite],[data-theme=dark] .umb[data-material=ink][data-colour=graphite]{background:var(--captain-primary);color:var(--captain-primary-ink);box-shadow:inset 0 -1px 0 rgba(0,0,0,.14)}
 .umb:disabled{cursor:not-allowed}.umb[aria-busy=true]{cursor:progress}
 @property --umb-breath{syntax:'<number>';inherits:true;initial-value:0}
-.umb[data-material=aqua]{--deep:calc(var(--press)*.06 + var(--umb-breath)*.045);height:calc(var(--h) + 4px);font-size:calc(var(--h)*.45);letter-spacing:-.03em;
-  padding:0 calc(var(--h)*.55) 1px calc(var(--h)*.5);color:#000;text-shadow:0 2px 2px rgba(255,255,255,.8);overflow:hidden;
-  background:linear-gradient(oklch(.965 calc(var(--c)*.15) var(--hue)) 0%,oklch(.925 calc(var(--c)*.35) var(--hue)) 18%,
-    oklch(calc(.82 - var(--deep)) calc(var(--c)*(.75 + var(--umb-breath)*.3)) var(--hue)) 50%,oklch(calc(.81 - var(--deep)) calc(var(--c)*(.7 + var(--umb-breath)*.3)) var(--hue)) 80%,
-    oklch(.84 calc(var(--c)*.62) var(--hue)) 100%);
-  box-shadow:inset 0 0 0 1px oklch(.32 calc(var(--c)*1.4 + .02) var(--hue)),0 calc(10px - var(--press)*6px) calc(24px - var(--press)*12px) rgba(0,0,0,.12)}
+.umb[data-material=aqua]{--al:.82;--rim:.32;--deep:calc(var(--press)*.06 + var(--umb-breath)*.045);height:max(calc(var(--h) + 4px),var(--umb-tap,0px));font-size:calc(var(--h)*.45);letter-spacing:-.03em;
+  padding:0 calc(var(--h)*.55) 1px calc(var(--h)*.5);color:#000;text-shadow:0 2px 2px rgba(255,255,255,.8);overflow:hidden;transition:--umb-breath .2s;
+  background:linear-gradient(oklch(from var(--b) calc(var(--al) + .145) calc(c*.15) h) 0%,oklch(from var(--b) calc(var(--al) + .105) calc(c*.35) h) 18%,
+    oklch(from var(--b) calc(var(--al) - var(--deep)) calc(c*(.75 + var(--umb-breath)*.3)) h) 50%,oklch(from var(--b) calc(var(--al) - .01 - var(--deep)) calc(c*(.7 + var(--umb-breath)*.3)) h) 80%,
+    oklch(from var(--b) calc(var(--al) + .02) calc(c*.62) h) 100%);
+  box-shadow:inset 0 0 0 1px oklch(from var(--b) var(--rim) calc(c*1.4 + .02) h),0 calc(10px - var(--press)*6px) calc(24px - var(--press)*12px) rgba(0,0,0,.12)}
+.umb[data-material=aqua][data-colour=paper]{--al:.955;--rim:.8}
 .umb[data-material=aqua]::before{content:"";position:absolute;inset:0;border-radius:inherit;mix-blend-mode:screen;box-shadow:inset 0 -15px 2px -12px rgba(255,255,255,.25)}
 .umb[data-material=aqua]::after{content:"";position:absolute;inset:0;border-radius:inherit;mix-blend-mode:color-burn;box-shadow:inset 0 -8px 0 4px #B3B3B3;opacity:.5}
 .umb[data-material=aqua]>.umb-cap{left:calc(var(--h)*.3);right:calc(var(--h)*.3);top:3px;height:calc(var(--h)*.3 - var(--press)*4px);border-radius:999px;z-index:1;
@@ -62,25 +69,38 @@ const CSS = `
 .umb[data-material=aqua][data-breathing]{animation:umb-breathe 2.2s ease-in-out infinite}
 .umb[data-breathing]:not([data-material=aqua]){animation:umb-breathe-f 2.2s ease-in-out infinite}
 @keyframes umb-breathe{50%{--umb-breath:1}}@keyframes umb-breathe-f{50%{filter:brightness(1.1)}}
-.umb>.umb-pole{display:none;inset:0 -30px;border-radius:0;background:repeating-linear-gradient(106deg,oklch(.6 calc(var(--c)*1.1) var(--hue)/.38) 0 6px,transparent 6px 14px);animation:umb-pole .62s linear infinite}
-.umb[aria-busy=true]>.umb-pole{display:block}
+.umb>.umb-pole{inset:0 -30px;border-radius:0;background:repeating-linear-gradient(106deg,color-mix(in srgb,currentColor 12%,transparent) 0 6px,transparent 6px 14px);animation:umb-pole .62s linear infinite}
+.umb[data-material=aqua]>.umb-pole{background:repeating-linear-gradient(106deg,oklch(from var(--b) .6 calc(c*1.1) h/.38) 0 6px,transparent 6px 14px)}
 @keyframes umb-pole{to{transform:translateX(14.56px)}}
-.umb[data-material=aqua]:disabled{--c:.008!important;color:rgba(0,0,0,.42);text-shadow:0 1px 0 rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px oklch(.62 0 0),0 2px 6px rgba(0,0,0,.06)}
+.umb[data-material=aqua]:disabled{--b:oklch(.7 .008 260)!important;color:rgba(0,0,0,.42);text-shadow:0 1px 0 rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px oklch(.62 0 0),0 2px 6px rgba(0,0,0,.06)}
 .umb:not([data-material=aqua]):disabled{opacity:.42}
-.umb[data-material=key]{--depth:7px;background:transparent;color:var(--label);transform:translateY(calc(var(--depth)*-.5))}
-.umb[data-material=key]>.umb-base{inset:var(--depth) 0 calc(var(--depth)*-1) 0;background:oklch(.42 calc(var(--c)*.9) var(--hue));z-index:-2;box-shadow:0 calc(var(--depth)*.5) 10px rgba(0,0,0,.14)}
-.umb[data-material=key]>.umb-cap{inset:0;z-index:-1;background:linear-gradient(oklch(calc(var(--face-l) + .04) var(--c) var(--hue)),oklch(var(--face-l) var(--c) var(--hue)));
+.umb[data-material=key]{--depth:7px;background:transparent;transform:translateY(calc(var(--depth)*-.5))}
+.umb[data-material=key]>.umb-base{inset:var(--depth) 0 calc(var(--depth)*-1) 0;background:oklch(from var(--b) .42 calc(c*.9) h);z-index:-2;box-shadow:0 calc(var(--depth)*.5) 10px rgba(0,0,0,.14)}
+.umb[data-material=key]>.umb-cap{inset:0;z-index:-1;background:linear-gradient(oklch(from var(--b) calc(var(--face-l) + .04) c h),oklch(from var(--b) var(--face-l) c h));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.12)}
 .umb[data-material=key]>.umb-cap,.umb[data-material=key]>.umb-l{will-change:transform}
 .umb[data-material=key]>.umb-pole{z-index:0}
-.umb[data-material=rubber]{color:var(--label);background:radial-gradient(120% 90% at 50% 0%,oklch(calc(var(--face-l) + .07) var(--c) var(--hue)),oklch(var(--face-l) var(--c) var(--hue)) 60%);
+.umb[data-material=rubber]{background:radial-gradient(120% 90% at 50% 0%,oklch(from var(--b) calc(var(--face-l) + .07) c h),oklch(from var(--b) var(--face-l) c h) 60%);
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.28),inset 0 -2px 3px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.16)}
-.umb[data-material=ink]{color:var(--label);background:oklch(var(--face-l) var(--c) var(--hue));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
-.umb[data-material=rubber]>.umb-cap,.umb[data-material=ink]>.umb-cap,.umb:not([data-material=key])>.umb-base{display:none}
-.umb[data-material=key]:focus-visible>.umb-cap,.umb[data-material=rubber]:focus-visible,.umb[data-material=ink]:focus-visible{filter:brightness(1.08)}
-.umb[data-material=aqua]:focus-visible{--umb-breath:.6}
-@media (prefers-reduced-motion:reduce){.umb[data-breathing],.umb>.umb-pole{animation:none!important}}
-`;
+.umb[data-material=ink]:not([data-colour=graphite]){filter:brightness(calc(1 - var(--press)*.12))}
+.umb[data-material=ink]{background:oklch(from var(--b) var(--face-l) c h);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 .5px rgba(255,255,255,.08)}
+.umb[data-material=ink][data-colour=graphite]{background:color-mix(in srgb,var(--captain-primary) calc(100% - var(--press)*16%),var(--captain-primary-ink));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--captain-primary-ink) 22%,transparent),0 1px 2px rgba(0,0,0,.18)}
+.umb[data-colour=paper]:not([data-material=aqua]){--face:var(--captain-surface)}
+.umb[data-colour=paper][data-material=ink]{background:var(--face);box-shadow:inset 0 1px 0 var(--captain-highlight),inset 0 0 0 1px var(--captain-rim-strong),0 1px 2px rgba(17,18,20,.06)}
+.umb[data-colour=paper][data-material=rubber]{background:var(--face);box-shadow:inset 0 1px 0 var(--captain-highlight),inset 0 -2px 3px var(--captain-rim-soft),inset 0 0 0 1px var(--captain-rim),0 1px 2px rgba(17,18,20,.06)}
+.umb[data-colour=paper][data-material=key]>.umb-cap{background:var(--face);box-shadow:inset 0 1px 0 var(--captain-highlight)}
+.umb[data-colour=paper][data-material=key]>.umb-base{background:var(--captain-edge)}
+.umb[data-material=rubber]>.umb-cap,.umb[data-material=ink]>.umb-cap{display:none}
+@media (hover:hover) and (pointer:fine){
+  .umb[data-material=aqua]:hover:not(:disabled){--umb-breath:.5}
+  .umb[data-material=ink][data-colour=graphite]:hover:not(:disabled){background:color-mix(in oklab,var(--captain-primary) 86%,var(--captain-primary-ink))}
+  .umb[data-material=ink]:not([data-colour=graphite]):not([data-colour=paper]):hover:not(:disabled),.umb[data-material=rubber]:not([data-colour=paper]):hover:not(:disabled),.umb[data-material=key]:hover:not(:disabled)>.umb-cap{filter:brightness(1.08)}
+  .umb[data-colour=paper]:not([data-material=aqua]):not([data-material=key]):hover:not(:disabled){background:color-mix(in oklab,var(--captain-surface) 92%,var(--captain-ink))}
+}
+.umb[data-material=ink],.umb[data-material=rubber]{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.umb[data-breathing],.umb>.umb-pole{animation:none!important}.umb[data-material=aqua]{transition:none}}
+}
+.umb:focus-visible{outline:2px solid var(--captain-ink,currentColor);outline-offset:2px}`;
 
 /** Shared by every material button on the page; React 19 hoists and dedupes it. */
 export function MaterialButtonStyles() {
@@ -99,13 +119,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   useImperativeHandle(ref, () => el.current!, []);
   const m = MATERIAL[material];
   const [hue, chroma] = COLOURS[colour];
-  const faceL = material === "ink" && colour !== "graphite" ? 0.5 : m.face;
+  const faceL = material === "ink" && colour !== "graphite" ? (colour === "accent" ? 0.6 : 0.5) : m.face;
   const vars = {
     "--h": `${H[size]}px`,
-    "--hue": material === "aqua" ? (AQUA_HUE[colour] ?? hue) : hue,
-    "--c": material === "ink" && colour === "graphite" ? 0 : chroma,
+    "--b": TOKEN[colour] ?? `oklch(.62 ${chroma} ${material === "aqua" ? (AQUA_HUE[colour] ?? hue) : hue})`,
     "--face-l": faceL,
-    "--label": faceL > 0.66 ? "#121212" : "#FFFFFF",
+    "--label": colour === "paper" ? "var(--captain-ink)" : material === "ink" && colour === "graphite" ? "var(--captain-primary-ink)" : faceL > 0.66 ? "var(--umb-dark)" : "var(--umb-light)",
     ...style,
   } as CSSProperties;
 
@@ -127,8 +146,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       if (lbl) lbl.style.transform = y;
       b.style.transform = "";
     } else {
-      if (cap) cap.style.transform = "";
-      if (lbl) lbl.style.transform = "";
       b.style.transform =
         mat === "rubber" ? `scale(${(1 + 0.07 * p).toFixed(4)}, ${(1 - 0.11 * p).toFixed(4)})`
         : mat === "aqua" ? `translateY(${(1.2 * p).toFixed(3)}px) scale(${(1 + 0.014 * p).toFixed(4)}, ${(1 - 0.045 * p).toFixed(4)})`
@@ -197,9 +214,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         onKeyUp={(e) => { onKeyUp?.(e); if (e.key === "Enter" || e.key === " ") up(); }}
         onClick={(e) => { if (loading) { e.preventDefault(); return; } rest.onClick?.(e); }}
       >
-        <i className="umb-base" aria-hidden="true" />
-        <i className="umb-pole" aria-hidden="true" />
-        <i className="umb-cap" aria-hidden="true" />
+        {material === "key" ? <i className="umb-base" aria-hidden="true" /> : null}
+        {loading ? <i className="umb-pole" aria-hidden="true" /> : null}
+        {material === "aqua" || material === "key" ? <i className="umb-cap" aria-hidden="true" /> : null}
         <span className="umb-l">{children}</span>
       </button>
     </>

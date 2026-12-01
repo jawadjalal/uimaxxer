@@ -55,7 +55,7 @@ export const AGENT_TONE: Record<AgentState, string> = {
   idle: "var(--captain-ink-3)",
   thinking: "var(--captain-ink-2)",
   working: "var(--captain-accent)",
-  waiting: "var(--captain-warning)",
+  waiting: "var(--captain-ink)",
   done: "var(--captain-success)",
   failed: "var(--captain-danger)",
 };
@@ -89,12 +89,14 @@ type AgentStatusProps = {
   /** Override the quiet label; pass null to hide it (then aria-label still says the state). */
   label?: string | null;
   size?: number;
+  /** Decorative: no live region, no label. For a glyph beside text that already says the state, such as a list row. */
+  silent?: boolean;
   /** Hold the glyph part-way to another state (amount 0 to 1), for example under a finger. It follows 1:1; remove it and the strokes spring the rest of the way to `state`. */
   toward?: { state: AgentState; amount: number };
   className?: string;
 };
 
-export function AgentStatus({ state, label, size = 18, toward, className }: AgentStatusProps) {
+export function AgentStatus({ state, label, size = 18, silent, toward, className }: AgentStatusProps) {
   const reduce = useReducedMotion();
   const from = useRef(flat(GLYPHS[state]));
   const cur = useRef(flat(GLYPHS[state]));
@@ -116,6 +118,20 @@ export function AgentStatus({ state, label, size = 18, toward, className }: Agen
     cur.current = n;
     return n;
   });
+
+  // A state arrives with a gesture of its own: done lands with a pop, failed shakes once, waiting hops to get your attention.
+  const nudge = useMotionValue(0);
+  const hop = useMotionValue(0);
+  const pop = useMotionValue(1);
+  const seen = useRef(state);
+  useEffect(() => {
+    if (seen.current === state) return;
+    seen.current = state;
+    if (reduce) return;
+    if (state === "failed") animate(nudge, [0, -2.5, 2.5, -1.5, 0], { duration: 0.3, ease: "easeOut" });
+    else if (state === "waiting") animate(hop, [0, -3, 0], { duration: 0.32, ease: EASE });
+    else if (state === "done") animate(pop, [1, 1.16, 1], { duration: 0.34, ease: EASE });
+  }, [state, reduce, nudge, hop, pop]);
 
   const held = toward !== undefined;
   useEffect(() => {
@@ -149,17 +165,17 @@ export function AgentStatus({ state, label, size = 18, toward, className }: Agen
   const color = AGENT_TONE[near];
 
   return (
-    <span role="status" aria-label={text ?? AGENT_LABEL[near]} className={cx("inline-flex items-center gap-2", className)}>
+    <span {...(silent ? { "aria-hidden": true } : { role: "status", "aria-label": text ?? AGENT_LABEL[near] })} className={cx("inline-flex items-center gap-2", className)}>
       <motion.svg
         width={size}
         height={size}
         viewBox="0 0 24 24"
         aria-hidden="true"
         className="shrink-0 overflow-visible transition-colors duration-200"
-        style={{ color }}
+        style={{ color, x: nudge, y: hop, scale: pop }}
       >
         {[0, 1, 2].map((k) => (
-          <Stroke key={k} n={d} k={k} width={size > 64 ? 2 : 2.25} />
+          <Stroke key={k} n={d} k={k} width={size > 96 ? 1.2 : size > 48 ? 1.6 : 2.25} />
         ))}
       </motion.svg>
       {text !== null ? (
