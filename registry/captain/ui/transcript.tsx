@@ -122,7 +122,7 @@ export const CaptainMark = memo(function CaptainMark({ s = 20, work }: { s?: num
 export function YouTurn({ message: m }: { message: YouMessage }) {
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="max-w-[min(85%,560px)] rounded-shell rounded-br-[5px] bg-band px-3.5 py-2.5 text-[15px] leading-[1.55] text-ink [text-wrap:pretty]"><Prose text={m.text} /></div>
+      <div className="max-w-[min(85%,560px)] text-right text-[17px] leading-[1.5] font-medium tracking-[-0.01em] text-ink [text-wrap:pretty]"><Prose text={m.text} /></div>
       {m.note && <div className="px-1 text-[12.5px] text-ink-3">{m.note}</div>}
     </div>
   );
@@ -251,7 +251,7 @@ export function Viewport({ empty, className }: ViewportProps) {
 export function Float({ children }: { children?: ReactNode }) {
   return <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-2 [&>*]:pointer-events-auto">{children}</div>;
 }
-const CHIP = "glass pressable flex h-9 items-center gap-2 rounded-inner px-3 text-[13px] font-medium outline-none transition-colors focus-visible:bg-hover";
+const CHIP = "glass key-press flex h-9 items-center gap-2 rounded-inner px-3 text-[13px] font-medium outline-none transition-colors focus-visible:bg-hover";
 /** Shows when the reader has scrolled up. Says how many messages arrived meanwhile. */
 export function JumpToLatest({ children }: { children?: (unseen: number) => ReactNode }) {
   const { list } = useTranscript();

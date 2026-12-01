@@ -335,7 +335,7 @@ function Item({ t, index, dir, offset, scale, clampTo, visible, paused, duration
                 t.action?.onClick();
                 toast.dismiss(t.id);
               }}
-              className="pressable raised -my-0.5 shrink-0 rounded-inner px-2.5 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-hover focus-visible:bg-accent-tint"
+              className="key-press raised -my-0.5 shrink-0 rounded-inner px-2.5 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-hover focus-visible:bg-accent-tint"
             >
               {t.action.label}
             </button>

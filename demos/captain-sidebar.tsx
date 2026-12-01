@@ -75,7 +75,7 @@ export default function CaptainSidebarDemo() {
         </header>
         <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-5 pb-3 [scrollbar-width:thin]">
           <div className="flex flex-col gap-4 pt-1">
-            <p className="ml-auto max-w-[86%] rounded-[10px] bg-band px-3 py-2 text-[13.5px] leading-[1.5] text-ink">
+            <p className="ml-auto max-w-[86%] rounded-shell bg-band px-3 py-2 text-[13.5px] leading-[1.5] text-ink">
               Move sign-in to passkeys. Keep the old session cookie working until the iOS app ships.
             </p>
             <div className="flex gap-2.5">
@@ -91,7 +91,7 @@ export default function CaptainSidebarDemo() {
                   initial={{ opacity: 0, y: reduce ? 0 : 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22, ease: EASE }}
-                  className={m.who === "you" ? "ml-auto max-w-[86%] rounded-[10px] bg-band px-3 py-2 text-[13.5px] leading-[1.5] text-ink" : "text-[13.5px] leading-[1.55] text-ink"}
+                  className={m.who === "you" ? "ml-auto max-w-[86%] rounded-shell bg-band px-3 py-2 text-[13.5px] leading-[1.5] text-ink" : "text-[13.5px] leading-[1.55] text-ink"}
                 >
                   {m.text}
                 </motion.p>
@@ -110,7 +110,7 @@ export default function CaptainSidebarDemo() {
             send();
           }}
         >
-          <label className="well flex h-11 items-center gap-2 rounded-[10px] pr-1.5 pl-3.5">
+          <label className="well flex h-11 items-center gap-2 rounded-shell pr-1.5 pl-3.5">
             <span className="sr-only">Tell the Captain what you need</span>
             <input
               value={brief}
@@ -122,7 +122,7 @@ export default function CaptainSidebarDemo() {
               type="submit"
               aria-label="Send to the Captain"
               disabled={!brief.trim()}
-              className="pressable grid size-8 flex-none place-items-center rounded-[7px] bg-primary text-primary-ink outline-none focus-visible:bg-accent disabled:opacity-40"
+              className="grid size-8 flex-none place-items-center rounded-shell key-ink outline-none focus-visible:bg-accent disabled:opacity-40"
             >
               <Icon name="enter" size={16} />
             </button>

@@ -55,6 +55,21 @@ function ClockBar({ clock }: { clock: LoaderClock }) {
   // the ruler and the readout repaint from the clock every frame, outside React
   useEffect(() => {
     let raf = 0, lastLabel = "";
+    // Size and ink are read once and on resize or theme change, never per frame: a read here would force a style
+    // and layout pass right after thirty-five loaders have written to the page.
+    // Setting a canvas font resolves the canvas's style too, so the font is set only when the context is fresh.
+    let W = 0, H = 0, ink = "", font = "", fresh = true;
+    const measure = () => {
+      const c = canvas.current;
+      if (!c) return;
+      const cs = getComputedStyle(c);
+      W = c.clientWidth; H = c.clientHeight; ink = cs.color; font = `500 11px ${cs.fontFamily}`; fresh = true;
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (canvas.current) ro.observe(canvas.current);
+    const mo = new MutationObserver(measure);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
     const paint = () => {
       raf = requestAnimationFrame(paint);
       const t = clock.now();
@@ -64,14 +79,17 @@ function ClockBar({ clock }: { clock: LoaderClock }) {
       if (!c) return;
       const g = c.getContext("2d");
       if (!g) return;
-      const r = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
-      if (c.width !== Math.round(W * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); }
-      g.setTransform(r, 0, 0, r, 0, 0);
+      const r = Math.min(2, window.devicePixelRatio || 1);
+      if (c.width !== Math.round(W * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); fresh = true; }
+      if (fresh) {
+        g.setTransform(r, 0, 0, r, 0, 0);
+        g.font = font;
+        g.textAlign = "center";
+        fresh = false;
+      }
       g.clearRect(0, 0, W, H);
-      const ink = getComputedStyle(c).color, mid = W / 2;
+      const mid = W / 2;
       g.fillStyle = ink;
-      g.font = "500 11px var(--captain-font), ui-sans-serif, system-ui";
-      g.textAlign = "center";
       const from = Math.floor((t - mid / PPS) * 4) / 4, to = t + mid / PPS;
       for (let s = from; s <= to; s += 0.25) {
         if (s < 0) continue;
@@ -86,7 +104,7 @@ function ClockBar({ clock }: { clock: LoaderClock }) {
       g.globalAlpha = 1;
     };
     paint();
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); };
   }, [clock]);
 
   useEffect(() => clock.subscribe(() => setNow(Math.round(clock.now() * 10) / 10)), [clock]);
@@ -142,7 +160,7 @@ function ClockBar({ clock }: { clock: LoaderClock }) {
   return (
     <div className="raised flex items-center gap-3 rounded-shell p-2 pr-4">
       <button type="button" onClick={toggle} aria-label={playing ? "Pause the clock" : "Play the clock"}
-        className="pressable grid size-10 shrink-0 place-items-center rounded-inner bg-primary text-primary-ink outline-none focus-visible:bg-accent">
+        className="grid size-10 shrink-0 place-items-center rounded-inner key-ink outline-none focus-visible:bg-accent">
         <Icon name={playing ? "pause" : "play"} size={18} />
       </button>
       <div role="slider" tabIndex={0} aria-label="Clock, in seconds" aria-valuemin={0} aria-valuemax={3600}

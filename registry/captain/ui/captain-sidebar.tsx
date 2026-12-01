@@ -16,8 +16,8 @@ export { Helm, Mark, Ring, Swarm, TYPES, pose, typeOf } from "./captain-sidebar-
 
 const T = { duration: 0.22, ease: EASE } as const;
 const FOCUS = "outline-none focus-visible:bg-hover";
-const ROW = cx("pressable relative flex w-full min-w-0 items-center gap-2.5 rounded-inner px-2 text-left hover:bg-hover", FOCUS);
-const ICON_BTN = cx("pressable relative grid size-7 flex-none place-items-center rounded-inner text-ink-2 hover:bg-hover hover:text-ink before:absolute before:-inset-2 before:content-['']", FOCUS);
+const ROW = cx("key-press relative flex w-full min-w-0 items-center gap-2.5 rounded-inner px-2 text-left hover:bg-hover", FOCUS);
+const ICON_BTN = cx("key-press relative grid size-7 flex-none place-items-center rounded-inner text-ink-2 hover:bg-hover hover:text-ink before:absolute before:-inset-2 before:content-['']", FOCUS);
 
 /* ---------- small parts ---------- */
 
@@ -102,10 +102,10 @@ export function SidebarHeader() {
         onClick={(e) => {
           if (!p.workspaces || !api.root.current) return;
           const r = e.currentTarget.getBoundingClientRect(), R = api.root.current.getBoundingClientRect();
-          api.setMenu({ label: "Workspaces", x: r.left - R.left, y: r.bottom - R.top + 4, items: p.workspaces.map((w) => ({ label: w.name, icon: <span className="size-3.5 rounded-[4px]" style={{ background: w.color || "var(--captain-ink)" }} />, on: w.name === ws?.name, run: () => p.onWorkspace?.(w) })) });
+          api.setMenu({ label: "Workspaces", x: r.left - R.left, y: r.bottom - R.top + 4, items: p.workspaces.map((w) => ({ label: w.name, icon: <span className="size-3.5 rounded-shell" style={{ background: w.color || "var(--captain-ink)" }} />, on: w.name === ws?.name, run: () => p.onWorkspace?.(w) })) });
         }}
       >
-        <span className="grid size-[22px] flex-none place-items-center rounded-[6px] text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_1px_2px_rgba(17,18,20,.2)]" style={{ background: ws?.color || "var(--captain-ink)" }} aria-hidden="true">
+        <span className="grid size-[22px] flex-none place-items-center rounded-shell text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_1px_2px_rgba(17,18,20,.2)]" style={{ background: ws?.color || "var(--captain-ink)" }} aria-hidden="true">
           {(ws?.name || "W").slice(0, 1).toUpperCase()}
         </span>
         {/* Named by its own text, so the visible name and the spoken name always match. */}
@@ -140,7 +140,7 @@ export function SidebarCaptain() {
         className={cx(ROW, line ? "items-start" : "items-center", "gap-2.5 py-1.5", sel && "bg-hover")}
         onClick={() => p.onOpen?.("captain", "captain")}
       >
-        <span className="well grid size-8 flex-none place-items-center rounded-[8px]">
+        <span className="well grid size-8 flex-none place-items-center rounded-shell">
           <Helm s={s} size={22} />
         </span>
         <span className={cx("flex min-w-0 flex-1 flex-col gap-0.5", line && "pt-px")}>
@@ -174,11 +174,11 @@ function QueueCard({ q, api }: { q: QueueItem; api: Api }) {
   const acts = answersFor(q);
   const titleId = useId();
   return (
-    <div role="group" aria-labelledby={titleId} className="lifted relative rounded-[10px] p-2.5">
+    <div role="group" aria-labelledby={titleId} className="keyed relative rounded-shell p-2.5">
       <div className="flex items-start gap-2.5">
-        <span className="well relative grid size-7 flex-none place-items-center rounded-[7px]">
+        <span className="well relative grid size-7 flex-none place-items-center rounded-shell">
           {q.from ? <Mark type={q.from.type} s={16} /> : <Helm s="asking" size={18} />}
-          {q.vs ? <span className="raised absolute -right-1.5 -bottom-1.5 grid size-[18px] place-items-center rounded-[5px]"><Mark type={q.vs.type} s={12} /></span> : null}
+          {q.vs ? <span className="raised absolute -right-1.5 -bottom-1.5 grid size-[18px] place-items-center rounded-shell"><Mark type={q.vs.type} s={12} /></span> : null}
         </span>
         <span className="min-w-0 flex-1">
           <span id={titleId} className="line-clamp-2 text-[13.5px] leading-[18px] font-medium text-ink">{q.title}</span>
@@ -197,8 +197,8 @@ function QueueCard({ q, api }: { q: QueueItem; api: Api }) {
             type="button"
             data-k=""
             className={cx(
-              "pressable relative h-7 rounded-[6px] px-2.5 text-[12.5px] font-medium outline-none before:absolute before:-inset-x-0.5 before:-inset-y-2 before:content-['']",
-              primary ? "bg-primary text-primary-ink shadow-[inset_0_1px_0_rgba(255,255,255,.16),0_1px_2px_rgba(17,18,20,.24)] focus-visible:bg-accent" : "text-ink-2 hover:bg-hover hover:text-ink focus-visible:bg-hover",
+              "relative h-7 rounded-shell px-2.5 text-[12.5px] font-medium outline-none before:absolute before:-inset-x-0.5 before:-inset-y-2 before:content-['']",
+              primary ? "key-ink focus-visible:bg-accent" : "text-ink-2 hover:bg-hover hover:text-ink focus-visible:bg-hover",
             )}
             onClick={(e) => {
               api.from.current = e.currentTarget.getBoundingClientRect();
@@ -252,7 +252,7 @@ export function SidebarQueue({ limit = 4 }: { limit?: number }) {
                   aria-label={d === 1 && rest[0] ? `Next: ${rest[0].title}` : undefined}
                   aria-hidden={d === 1 ? undefined : true}
                   onClick={() => rest[0] && st.setActiveQueue(rest[0].id)}
-                  className="lifted absolute inset-x-0 top-0 rounded-[10px] outline-none focus-visible:bg-hover"
+                  className="keyed absolute inset-x-0 top-0 rounded-shell outline-none focus-visible:bg-hover"
                   style={{ bottom: behind * 7, transform: `translateY(${d * 7}px) scale(${1 - d * 0.04})`, transformOrigin: "50% 100%" }}
                 />
               ))}
@@ -296,7 +296,7 @@ function AgentRow({ a, y, api }: { a: Agent; y: number; api: Api }) {
       type="button"
       data-k="a"
       tabIndex={-1}
-      className={cx("absolute inset-x-0 top-0 flex items-center gap-2 rounded-[6px] px-2 text-left text-[12.5px] hover:bg-hover", FOCUS, a.state === "done" && "opacity-60")}
+      className={cx("absolute inset-x-0 top-0 flex items-center gap-2 rounded-shell px-2 text-left text-[12.5px] hover:bg-hover", FOCUS, a.state === "done" && "opacity-60")}
       style={{ height: api.rh, transform: `translateY(${y}px)`, transition: "transform .24s cubic-bezier(.23,1,.32,1)" }}
       onClick={() => api.p.onSelect?.("agent", a.id)}
     >
@@ -325,7 +325,7 @@ function MissionBody({ m, api }: { m: Mission; api: Api }) {
   const sorted = useMemo(() => m.agents.slice().sort((a, b) => AGENT_ORDER[a.state] - AGENT_ORDER[b.state]), [m.agents]);
   const can = actionsOf(api.p);
   const act = (a: "pause" | "resume" | "stop") => api.p.onMissionAction?.(m.id, a);
-  const quiet = cx("pressable flex h-7 items-center gap-1.5 rounded-[6px] px-2 text-[12px] text-ink-2 hover:bg-hover hover:text-ink", FOCUS);
+  const quiet = cx("key-press flex h-7 items-center gap-1.5 rounded-shell px-2 text-[12px] text-ink-2 hover:bg-hover hover:text-ink", FOCUS);
   return (
     <div className="pb-1.5 pl-[44px]">
       {sorted.length ? <AgentList agents={sorted} api={api} label={`Agents on ${m.title}`} /> : <p className="px-2 py-1.5 text-[12.5px] text-ink-3">The Captain is still planning this one.</p>}
@@ -367,7 +367,7 @@ function MissionRow({ m, open, sel, api, landing }: { m: Mission; open: boolean;
         onClick={() => api.st.toggle(m.id)}
         onContextMenu={(e) => { e.preventDefault(); api.missionMenu(m, e.clientX, e.clientY); }}
       >
-        <span data-swarm="" className="well relative grid size-8 flex-none place-items-center overflow-hidden rounded-[8px]">
+        <span data-swarm="" className="well relative grid size-8 flex-none place-items-center overflow-hidden rounded-shell">
           <Swarm agents={m.agents} c={c} dark={api.dark} size={24} />
           {/* The handoff lands here: the tray lights for a moment as the answer arrives. */}
           <AnimatePresence>
@@ -375,7 +375,7 @@ function MissionRow({ m, open, sel, api, landing }: { m: Mission; open: boolean;
               <motion.span
                 key="land"
                 aria-hidden="true"
-                className="absolute inset-0 rounded-[8px] bg-accent-tint"
+                className="absolute inset-0 rounded-shell bg-accent-tint"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: [0, 0, 1] }}
                 exit={{ opacity: 0, transition: { duration: 0.24, ease: EASE } }}
@@ -389,7 +389,7 @@ function MissionRow({ m, open, sel, api, landing }: { m: Mission; open: boolean;
           <span className="truncate text-[12px] leading-4 text-ink-3">{meta}</span>
         </span>
         {c.needs ? (
-          <span className="tnum grid h-5 min-w-5 flex-none place-items-center rounded-[5px] bg-accent px-1 text-[11.5px] font-semibold text-white" aria-hidden="true">
+          <span className="tnum grid h-5 min-w-5 flex-none place-items-center rounded-shell bg-accent px-1 text-[11.5px] font-semibold text-[#121212]" aria-hidden="true">
             <Num v={c.needs} reduced={reduced} />
           </span>
         ) : m.paused ? <span className="flex-none text-ink-3"><Icon name="pause" size={14} /></span> : null}
@@ -455,7 +455,7 @@ export function SidebarHistory({ limit = 6 }: { limit?: number }) {
   return (
     <section aria-labelledby={id} className="px-3 pt-3 pb-2">
       <h2 id={id}>
-        <button type="button" data-k="" aria-expanded={st.historyOpen} onClick={() => st.setHistoryOpen((v) => !v)} className={cx("pressable flex h-7 items-center gap-1.5 rounded-[6px] px-1 text-[12px] font-medium text-ink-3 hover:text-ink", FOCUS)}>
+        <button type="button" data-k="" aria-expanded={st.historyOpen} onClick={() => st.setHistoryOpen((v) => !v)} className={cx("key-press flex h-7 items-center gap-1.5 rounded-shell px-1 text-[12px] font-medium text-ink-3 hover:text-ink", FOCUS)}>
           History <Num v={history.length} reduced={st.reduced} />
           <motion.span animate={{ rotate: st.historyOpen ? 0 : -90 }} transition={T} className="grid place-items-center"><Icon name="chevron" size={14} /></motion.span>
         </button>
@@ -528,7 +528,7 @@ export function SidebarFooter() {
               data-k=""
               aria-haspopup="menu"
               aria-label={`${TYPES[t]![0]}: ${per[t] ?? 0} working`}
-              className={cx("pressable flex h-7 items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] text-ink-3 hover:bg-hover", FOCUS, !on.includes(t) && "opacity-40")}
+              className={cx("key-press flex h-7 items-center gap-1 rounded-shell px-1.5 text-[11.5px] text-ink-3 hover:bg-hover", FOCUS, !on.includes(t) && "opacity-40")}
               onClick={(e) => pop(e.currentTarget, "Roster", Object.keys(TYPES).map((k) => ({ label: TYPES[k]![0], icon: <Mark type={k} s={12} />, sub: per[k] ?? 0, on: on.includes(k), multi: true, keep: true, run: () => p.onRosterChange?.(on.includes(k) ? on.filter((x) => x !== k) : [...on, k]) })))}
             >
               <Mark type={t} work={(per[t] ?? 0) > 0} s={14} />
@@ -564,7 +564,7 @@ export function SidebarFooter() {
               data-k=""
               aria-haspopup="menu"
               aria-label={`Autonomy: ${AUTONOMY_LONG[au]}`}
-              className={cx("pressable flex h-8 flex-none items-center gap-1 rounded-inner px-2 text-[12.5px] font-medium text-ink-2 hover:bg-hover hover:text-ink", FOCUS)}
+              className={cx("key-press flex h-8 flex-none items-center gap-1 rounded-inner px-2 text-[12.5px] font-medium text-ink-2 hover:bg-hover hover:text-ink", FOCUS)}
               onClick={(e) => pop(e.currentTarget, "Autonomy", (["ask", "risk", "full"] as const).map((a) => ({ label: AUTONOMY_LONG[a], on: au === a, run: () => p.onAutonomyChange?.(a) })))}
             >
               {AUTONOMY[au]}
@@ -587,20 +587,20 @@ export function SidebarRail() {
   const said = (STATES[captain.state] ?? "Idle").toLowerCase();
   return (
     <div className="flex h-full flex-col items-center gap-1 py-2.5">
-      <span className="mb-1 grid size-[22px] place-items-center rounded-[6px] text-[12px] font-semibold text-white" style={{ background: ws?.color || "var(--captain-ink)" }} title={ws?.name} aria-hidden="true">{(ws?.name || "W").slice(0, 1).toUpperCase()}</span>
+      <span className="mb-1 grid size-[22px] place-items-center rounded-shell text-[12px] font-semibold text-white" style={{ background: ws?.color || "var(--captain-ink)" }} title={ws?.name} aria-hidden="true">{(ws?.name || "W").slice(0, 1).toUpperCase()}</span>
       <button type="button" className={ICON_BTN} aria-label="Expand the sidebar" title="Expand ⌘\" onClick={() => api.st.setCollapsed(false)}><Icon name="sidebar" /></button>
-      <button type="button" data-k="" data-cap="" aria-label={`${captain.name || "Captain"}, ${said}`} title={`Captain, ${said}`} onClick={() => p.onOpen?.("captain", "captain")} className={cx("pressable well mt-1 grid size-10 place-items-center rounded-[10px]", FOCUS)}>
+      <button type="button" data-k="" data-cap="" aria-label={`${captain.name || "Captain"}, ${said}`} title={`Captain, ${said}`} onClick={() => p.onOpen?.("captain", "captain")} className={cx("key-press well mt-1 grid size-10 place-items-center rounded-shell", FOCUS)}>
         <Helm s={captain.state || "idle"} size={26} />
       </button>
       {needs ? (
-        <button type="button" data-k="" aria-label={`${needs} need${needs > 1 ? "" : "s"} you`} onClick={() => api.st.setCollapsed(false)} className={cx("pressable relative mt-1 grid size-9 place-items-center rounded-inner text-accent-ink hover:bg-hover", FOCUS)}>
+        <button type="button" data-k="" aria-label={`${needs} need${needs > 1 ? "" : "s"} you`} onClick={() => api.st.setCollapsed(false)} className={cx("key-press relative mt-1 grid size-9 place-items-center rounded-inner text-accent-ink hover:bg-hover", FOCUS)}>
           <Icon name="ask" size={18} />
-          <span className="tnum absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-[4px] bg-accent px-0.5 text-[10.5px] font-semibold text-white" aria-hidden="true">{needs}</span>
+          <span className="tnum absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-shell bg-accent px-0.5 text-[10.5px] font-semibold text-[#121212]" aria-hidden="true">{needs}</span>
         </button>
       ) : null}
       <span className="my-1.5 h-2" />
       {shown.map((m) => (
-        <button key={m.id} type="button" data-k="" aria-label={`${m.title}, ${summarize(m).text}`} title={m.title} onClick={() => { api.st.setCollapsed(false); api.st.toggle(m.id, true); }} className={cx("pressable grid size-9 place-items-center rounded-inner hover:bg-hover", FOCUS)}>
+        <button key={m.id} type="button" data-k="" aria-label={`${m.title}, ${summarize(m).text}`} title={m.title} onClick={() => { api.st.setCollapsed(false); api.st.toggle(m.id, true); }} className={cx("key-press grid size-9 place-items-center rounded-inner hover:bg-hover", FOCUS)}>
           <Ring m={m} c={count(m.agents)} s={18} />
         </button>
       ))}
@@ -645,7 +645,7 @@ function Menu({ m, close }: { m: MenuSpec; close(): void }) {
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.16, ease: EASE }}
-      className="glass absolute z-30 w-[220px] rounded-[10px] p-1"
+      className="glass absolute z-30 w-[220px] rounded-shell p-1"
       style={{ left: m.x, top: m.y, bottom: m.b, transformOrigin: m.b != null ? "0 100%" : "0 0" }}
     >
       {m.items.map((it, i) =>
@@ -656,7 +656,7 @@ function Menu({ m, close }: { m: MenuSpec; close(): void }) {
             role={it.on === undefined ? "menuitem" : it.multi ? "menuitemcheckbox" : "menuitemradio"}
             aria-checked={it.on === undefined ? undefined : !!it.on}
             tabIndex={-1}
-            className="flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[13px] text-ink outline-none hover:bg-hover focus:bg-hover"
+            className="flex h-8 w-full items-center gap-2 rounded-shell px-2 text-left text-[13px] text-ink outline-none hover:bg-hover focus:bg-hover"
             onClick={() => { it.run(); if (!it.keep) close(); }}
           >
             {it.icon ? <span className="grid w-4 place-items-center text-ink-2">{it.icon}</span> : null}
@@ -734,7 +734,7 @@ function Palette({ api, close, contained }: { api: Api; close(): void; contained
               <div aria-hidden="true" className="px-2 pt-2 pb-1 text-[11.5px] font-medium text-ink-3">{g.name}</div>
               {g.items.map(([it, i]) => (
                 <div key={i} id={oid(i)} role="option" aria-selected={i === ix} data-a={i === ix ? "" : undefined} onPointerMove={() => setIx(i)} onClick={() => { it.run(); close(); }}
-                  className={cx("flex h-8 cursor-default items-center gap-2.5 rounded-[6px] px-2 text-[13px] text-ink", i === ix && "bg-hover")}>
+                  className={cx("flex h-8 cursor-default items-center gap-2.5 rounded-shell px-2 text-[13px] text-ink", i === ix && "bg-hover")}>
                   <span aria-hidden="true" className="grid w-4 place-items-center text-ink-2">{it.icon}</span>
                   <span className="min-w-0 flex-1 truncate">{it.label}</span>
                   {it.sub ? <span className="flex-none text-[12px] text-ink-3">{it.sub}</span> : null}
@@ -775,7 +775,7 @@ function HandoffGhost({ api }: { api: Api }) {
     <motion.span
       key={flight.id}
       aria-hidden="true"
-      className="pointer-events-none absolute z-20 grid place-items-center overflow-hidden rounded-[6px] bg-primary px-2.5 text-[12.5px] font-medium whitespace-nowrap text-primary-ink shadow-[0_6px_16px_-4px_rgba(17,18,20,.35)]"
+      className="pointer-events-none absolute z-20 grid place-items-center overflow-hidden rounded-shell bg-primary px-2.5 text-[12.5px] font-medium whitespace-nowrap text-primary-ink shadow-[0_6px_16px_-4px_rgba(17,18,20,.35)]"
       style={{ left: flight.x0, top: flight.y0, height: flight.h, minWidth: flight.w }}
       initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
       animate={{ x: flight.dx, y: flight.dy, scale: 0.3, opacity: [1, 1, 0] }}
@@ -836,16 +836,16 @@ function Sheet({ api, children }: { api: Api; children: ReactNode }) {
   return (
     <>
       <div className={cx("absolute inset-0 bg-scrim transition-opacity duration-200", snap ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setSnap(0)} />
-      <div ref={el} role="dialog" aria-label={p.label || "Captain"} className="glass absolute inset-x-0 bottom-0 flex h-[88%] flex-col rounded-t-[14px]">
+      <div ref={el} role="dialog" aria-label={p.label || "Captain"} className="glass absolute inset-x-0 bottom-0 flex h-[88%] flex-col rounded-t-[4px]">
         <div className="flex-none touch-none px-3 pt-2 pb-2" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <span className="mx-auto mb-2 block h-1 w-9 rounded-[2px] bg-rim-strong" />
+          <span className="mx-auto mb-2 block h-1 w-9 rounded-chip bg-rim-strong" />
           <div className="flex items-center gap-2.5">
-            <span className="well grid size-9 flex-none place-items-center rounded-[9px]"><Helm s={captain.state || "idle"} size={22} /></span>
+            <span className="well grid size-9 flex-none place-items-center rounded-shell"><Helm s={captain.state || "idle"} size={22} /></span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-[13.5px] font-medium text-ink">{STATES[captain.state] ?? "Idle"}</span>
               <span className="truncate text-[12px] text-ink-3">{captain.line ?? ""}</span>
             </span>
-            {needs ? <span className="tnum grid h-5 min-w-5 place-items-center rounded-[5px] bg-accent px-1 text-[11.5px] font-semibold text-white">{needs}</span> : null}
+            {needs ? <span className="tnum grid h-5 min-w-5 place-items-center rounded-shell bg-accent px-1 text-[11.5px] font-semibold text-[#121212]">{needs}</span> : null}
             {b ? <span className="tnum text-[12px] text-ink-3">{money(b.spent)}</span> : null}
             <button type="button" className={ICON_BTN} aria-label="Search" onPointerDown={(e) => e.stopPropagation()} onClick={api.openPal}><Icon name="search" /></button>
           </div>

@@ -22,7 +22,7 @@ export default function TranscriptDemo() {
     return () => { off(); s.stop(); };
   }, []);
   return (
-    <div className="mx-auto h-[440px] w-full max-w-[680px] overflow-hidden rounded-shell bg-surface shadow-float">
+    <div className="mx-auto h-[440px] w-full max-w-[680px] overflow-hidden">
       <CaptainTranscript messages={messages} onAction={(e) => sim.current?.act(e)} width={640} renderers={RENDERERS} />
     </div>
   );

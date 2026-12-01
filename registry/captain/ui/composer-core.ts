@@ -1,5 +1,5 @@
 // uimaxxer · Composer core, MIT. The headless composer: state, keyboard, menus, attachments, the queue, announcements and the swarm plan.
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
+import { startTransition, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
 import type {
   Attachment, CaptainSettings, ComposerMessage, ComposerOptions, ComposerStatus, MenuState, Mention, MentionItem,
   ModelOption, QueuedMessage, TriggerConfig,
@@ -257,15 +257,23 @@ export function useComposer(o: ComposerOptions = {}) {
     const message: ComposerMessage = { text, mentions: mentionsIn(text, picked.current), attachments: ready, model: model || undefined, captain: captain?.enabled ? captain : undefined };
     lastSent.current = value; lastPicked.current = picked.current;
     picked.current = []; dismissed.current = null;
-    setValue(''); setAttachments(xs => xs.filter(a => a.status === 'error')); setMenu(null);
+    // The field clears in the same frame as the press; everything the send sets off (the attachment row, the
+    // send key turning to stop, the parent's own state) renders as a transition, so a send never holds a frame.
+    setValue(''); setMenu(null);
     if (busy) {
       const n = queueRef.current.concat({ ...message, id: nextId('q') });
-      setQueue(n); say(`Queued. ${n.length} waiting.`);
+      startTransition(() => { setAttachments(xs => xs.filter(a => a.status === 'error')); setQueue(n); });
+      say(`Queued. ${n.length} waiting.`);
       return true;
     }
     stoppedRef.current = false;
+    // the count goes up in the press frame, while the attachments are still on screen, so a send animation can
+    // take a copy of what is leaving
     setSent(n => n + 1);
-    deliver(message, value);
+    startTransition(() => {
+      setAttachments(xs => xs.filter(a => a.status === 'error'));
+      deliver(message, value);
+    });
     return true;
   }, [canSend, uploading, value, ready, model, captain, busy, agent, setValue, setQueue, say, deliver]);
 

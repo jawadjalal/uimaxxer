@@ -110,7 +110,7 @@ export function ModelPicker({ models, value, defaultValue, onValueChange, sample
         <button
           type="button"
           onClick={() => setRun((r) => r + 1)}
-          className="pressable relative -mr-1 flex h-8 items-center gap-1.5 rounded-inner px-2.5 text-[13px] font-medium text-ink-2 transition-colors duration-150 before:absolute before:-inset-1.5 before:content-[''] hover:bg-hover hover:text-ink focus-visible:bg-hover"
+          className="key-press relative -mr-1 flex h-8 items-center gap-1.5 rounded-inner px-2.5 text-[13px] font-medium text-ink-2 transition-colors duration-150 before:absolute before:-inset-1.5 before:content-[''] hover:bg-hover hover:text-ink focus-visible:bg-hover"
         >
           <Icon name="replay" size={15} />
           Race again
@@ -150,8 +150,8 @@ export function ModelPicker({ models, value, defaultValue, onValueChange, sample
               onFocus={() => setPreview(m.id)}
               onBlur={() => setPreview(null)}
               className={cx(
-                "pressable group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-inner px-3 py-2 text-left transition-colors duration-150 @[560px]:grid-cols-[7.5rem_minmax(0,1fr)_4.5rem_4rem]",
-                on ? "bg-hover" : "hover:bg-hover focus-visible:bg-hover",
+                "key-press group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-inner px-3 py-2 text-left transition-colors duration-150 @[560px]:grid-cols-[7.5rem_minmax(0,1fr)_4.5rem_4rem]",
+                on ? "key-cap" : "hover:bg-hover focus-visible:bg-hover",
               )}
             >
               <span className="min-w-0">
@@ -167,7 +167,7 @@ export function ModelPicker({ models, value, defaultValue, onValueChange, sample
               {/* The track: a raised bar slides along a recessed well; its length is time. */}
               <span aria-hidden="true" className="well relative col-span-2 row-start-2 h-9 overflow-hidden rounded-inner @[560px]:col-span-1 @[560px]:col-start-2 @[560px]:row-start-1">
                 <span
-                  className={cx("absolute inset-y-[3px] left-[3px] rounded-[6px]", on ? "bg-primary" : "raised [.dark_&]:bg-rim-strong [[data-theme=dark]_&]:bg-rim-strong")}
+                  className={cx("absolute inset-y-[3px] left-[3px] rounded-shell", on ? "bg-primary" : "raised [.dark_&]:bg-rim-strong [[data-theme=dark]_&]:bg-rim-strong")}
                   style={{ width: `calc(${pct}% - 6px * ${pct / 100})`, minWidth: l.said ? 6 : 0 }}
                 />
                 {/* Only a short note rides the bar, never the words: the wait for the first token, then a count, just past the bar's end or inside once the bar can hold it. */}

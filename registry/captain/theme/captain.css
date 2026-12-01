@@ -7,16 +7,16 @@
   --captain-band: #F0F1F3;
   --captain-ink: #111214;
   --captain-ink-2: #4F535B;
-  --captain-ink-3: #60646C;
+  --captain-ink-3: #575B63;
   --captain-rim: rgba(17, 18, 20, .10);
   --captain-rim-strong: rgba(17, 18, 20, .18);
   --captain-rim-soft: rgba(17, 18, 20, .06);
   --captain-hover: rgba(17, 18, 20, .05);
   --captain-press: rgba(17, 18, 20, .085);
   --captain-scrim: rgba(17, 18, 20, .28);
-  --captain-accent: #2E5BFF;
-  --captain-accent-ink: #1E45D8;
-  --captain-accent-tint: rgba(46, 91, 255, .12);
+  --captain-accent: #FF6A2A;
+  --captain-accent-ink: #A8370B;
+  --captain-accent-tint: rgba(255, 106, 42, .14);
   --captain-primary: #111214;
   --captain-primary-ink: #FFFFFF;
   --captain-danger: #C4321F;
@@ -28,14 +28,18 @@
   --captain-raise: 0 0 0 1px rgba(17, 18, 20, .045), 0 1px 1px rgba(17, 18, 20, .05), 0 2px 4px -1px rgba(17, 18, 20, .06), 0 8px 18px -6px rgba(17, 18, 20, .10);
   --captain-lift: 0 0 0 1px rgba(17, 18, 20, .04), 0 1px 1px rgba(17, 18, 20, .05), 0 4px 8px -2px rgba(17, 18, 20, .07), 0 18px 40px -12px rgba(17, 18, 20, .20);
   --captain-highlight: rgba(255, 255, 255, .95);
+  /* The base a key sits on, seen as a lip under anything you press or pick up. */
+  --captain-edge: #CDD0D6;
+  --captain-edge-ink: #000000;
+  --captain-edge-line: rgba(17, 18, 20, .07);
   --captain-shadow: 0 0 0 1px rgba(17, 18, 20, .04), 0 1px 1.5px rgba(17, 18, 20, .07), 0 6px 12px -4px rgba(17, 18, 20, .08), 0 24px 48px -16px rgba(17, 18, 20, .22);
   --captain-shadow-menu: 0 0 0 1px rgba(17, 18, 20, .06), 0 1px 2px rgba(17, 18, 20, .07), 0 14px 36px rgba(17, 18, 20, .14);
   --captain-blur: 18px;
   --captain-font: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --captain-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-  --captain-radius: 12px;
-  --captain-radius-inner: 8px;
-  --captain-radius-chip: 5px;
+  --captain-radius: 4px;
+  --captain-radius-inner: 4px;
+  --captain-radius-chip: 2px;
   color-scheme: light;
 }
 
@@ -52,9 +56,9 @@
   --captain-hover: rgba(255, 255, 255, .06);
   --captain-press: rgba(255, 255, 255, .10);
   --captain-scrim: rgba(0, 0, 0, .55);
-  --captain-accent: #4D74FF;
-  --captain-accent-ink: #A9BCFF;
-  --captain-accent-tint: rgba(77, 116, 255, .22);
+  --captain-accent: #FF7A3D;
+  --captain-accent-ink: #FFA877;
+  --captain-accent-tint: rgba(255, 122, 61, .22);
   --captain-primary: #ECEDEF;
   --captain-primary-ink: #111214;
   --captain-danger: #FF8A75;
@@ -65,6 +69,9 @@
   --captain-raise: 0 0 0 1px rgba(255, 255, 255, .065), 0 1px 2px rgba(0, 0, 0, .5), 0 8px 20px -6px rgba(0, 0, 0, .55);
   --captain-lift: 0 0 0 1px rgba(255, 255, 255, .07), 0 1px 2px rgba(0, 0, 0, .5), 0 6px 12px -4px rgba(0, 0, 0, .5), 0 24px 48px -14px rgba(0, 0, 0, .7);
   --captain-highlight: rgba(255, 255, 255, .12);
+  --captain-edge: #0A0B0D;
+  --captain-edge-ink: #8E929A;
+  --captain-edge-line: rgba(255, 255, 255, .07);
   --captain-shadow: 0 0 0 1px rgba(255, 255, 255, .07), 0 1px 1px rgba(0, 0, 0, .45), 0 8px 16px -6px rgba(0, 0, 0, .5), 0 28px 56px -16px rgba(0, 0, 0, .7);
   --captain-shadow-menu: 0 0 0 1px rgba(255, 255, 255, .07), 0 1px 2px rgba(0, 0, 0, .45), 0 16px 40px rgba(0, 0, 0, .55);
   color-scheme: dark;
@@ -132,6 +139,40 @@
   box-shadow: inset 0 1px 0 var(--captain-highlight), var(--captain-lift);
 }
 
+/* The Key material for surfaces: a face over its own darker base, the lip showing below. For things you pick up. */
+@utility keyed {
+  background: var(--captain-surface);
+  box-shadow: inset 0 1px 0 var(--captain-highlight), 0 0 0 1px var(--captain-edge-line), 0 4px 0 var(--captain-edge), 0 14px 26px -12px rgba(17, 18, 20, .32);
+}
+
+/* A small key: the same face with a 2px lip, for a selection you press. */
+@utility key-cap {
+  background: var(--captain-surface);
+  box-shadow: inset 0 1px 0 var(--captain-highlight), 0 0 0 1px var(--captain-edge-line), 0 2px 0 var(--captain-edge), 0 5px 10px -4px rgba(17, 18, 20, .2);
+}
+
+/* The ink key: the primary action as a key on its base. It sits a pixel proud and presses down onto the lip. */
+@utility key-ink {
+  background: var(--captain-primary);
+  color: var(--captain-primary-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 0 var(--captain-edge-ink), 0 4px 8px -3px rgba(17, 18, 20, .32);
+  transform: translateY(-1px);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  -webkit-tap-highlight-color: transparent;
+  &:active:not([aria-disabled="true"]):not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 0 var(--captain-edge-ink), 0 1px 2px rgba(17, 18, 20, .25);
+    transition-duration: 50ms;
+  }
+}
+
+/* A light key you press: it drops onto its base instead of shrinking. */
+@utility key-press {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  -webkit-tap-highlight-color: transparent;
+  &:active:not([aria-disabled="true"]):not(:disabled) { transform: translateY(1.5px); transition-duration: 50ms; }
+}
+
 /* Frosted glass for things that float over content. */
 @utility glass {
   background: color-mix(in srgb, var(--captain-surface) 76%, transparent);
@@ -140,7 +181,7 @@
   box-shadow: inset 0 1px 0 var(--captain-highlight), var(--captain-shadow-menu);
 }
 
-/* Press: scale 0.97 over 160ms. */
+/* Press: scale 0.97 over 160ms. The site chrome uses it; components press like keys (key-press). */
 @utility pressable {
   transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
   -webkit-tap-highlight-color: transparent;
@@ -160,5 +201,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pressable:active { transform: none; }
+  .pressable:active, .key-press:active { transform: none; }
+  .key-ink, .key-ink:active { transition: none; }
 }

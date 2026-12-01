@@ -3,7 +3,7 @@ import type { Meta } from "@/lib/types";
 const meta: Meta = {
   slug: "composer",
   title: "Composer",
-  line: "The input box for agent apps. One Captain switch turns one agent into a swarm: the agents deal out of the switch into a tray, with the count and the model they run on. Mentions, skills, files and a model picker, and Send becomes Stop while it works.",
+  line: "The input box for agent apps. One Captain switch turns one agent into a swarm: the agents deal out of the switch into a tray, with the count and the model they run on. Sending posts the message into the send key: it folds into a strip and drops in, and the key goes down under it. Mentions, skills, files and a model picker, and Send becomes Stop while it works.",
   aka: ["prompt input", "chat input", "message box", "agent composer", "swarm"],
   category: "Agent",
   tier: "free",

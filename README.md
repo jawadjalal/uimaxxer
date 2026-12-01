@@ -28,6 +28,7 @@ npx shadcn@latest add https://uimaxxer.com/r/composer.json
 | [Captain sidebar](https://uimaxxer.com/components/captain-sidebar) | A sidebar for one Captain that runs swarms. |
 | [Composer](https://uimaxxer.com/components/composer) | The input box for agent apps. |
 | [Loaders](https://uimaxxer.com/components/loaders) | Thirty-five loading states on one shared clock, so a page full of them never drifts. |
+| [Material button](https://uimaxxer.com/components/material-button) | One button, four materials, each with its own press: aqua squashes, a keycap travels, rubber squeezes, ink sinks. |
 | [Model picker](https://uimaxxer.com/components/model-picker) | Every model streams the same answer at once, at its own real speed. |
 | [Thinking](https://uimaxxer.com/components/thinking) | The agent's reasoning condenses into its label. |
 | [Transcript](https://uimaxxer.com/components/transcript) | A chat thread where the agent's work is drawn. |
@@ -40,7 +41,7 @@ npx shadcn@latest add https://uimaxxer.com/r/composer.json
 
 ## pro
 
-17 more live at [uimaxxer.com/pricing](https://uimaxxer.com/pricing): Approval, Artifact, Diff review, Hero live, Run timeline, Streaming text, Tool call, File drop, Line chart, Reorder list, Command palette, Sheet, Card stack, Image compare, Pricing, Tilt card, Number flow. $99 once, every update included. Pro installs through the same MCP and CLI with a license key, so you never need access to a repo.
+18 more live at [uimaxxer.com/pricing](https://uimaxxer.com/pricing): Pull to run, Approval, Artifact, Diff review, Hero live, Run timeline, Streaming text, Tool call, File drop, Line chart, Reorder list, Command palette, Sheet, Card stack, Image compare, Pricing, Tilt card, Number flow. $99 once, every update included. Pro installs through the same MCP and CLI with a license key, so you never need access to a repo.
 
 ## what's here
 
@@ -56,7 +57,7 @@ The components are made to be installed with the CLI or the MCP, which also brin
 ## how they're built
 
 - React, Tailwind v4 and Motion.
-- Gestures track 1:1 and settle on a spring seeded by your release velocity. Motion stays under 300 ms and respects reduced motion.
+- Gestures track 1:1 and settle on a spring seeded by your release velocity. Motion is tuned by hand and respects reduced motion.
 - Every component has a keyboard path and correct roles, checked with axe (WCAG 2.1 AA).
 
 ## license

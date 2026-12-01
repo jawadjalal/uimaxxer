@@ -44,13 +44,13 @@ export default function ToastDemo() {
   return (
     <div className="relative mx-auto h-[420px] w-full max-w-[720px] sm:h-[360px]">
       <div className="flex flex-wrap items-center justify-center gap-1">
-        <button type="button" onClick={merge} className="pressable h-10 rounded-inner bg-primary px-4 text-[14.5px] font-medium text-primary-ink focus-visible:shadow-[inset_0_0_0_40px_var(--captain-accent-tint)]">
+        <button type="button" onClick={merge} className="h-10 rounded-inner key-ink px-4 text-[14.5px] font-medium focus-visible:shadow-[inset_0_0_0_40px_var(--captain-accent-tint)]">
           Merge #482
         </button>
-        <button type="button" onClick={archive} className="pressable h-10 rounded-inner px-3.5 text-[14.5px] font-medium text-ink-2 transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover">
+        <button type="button" onClick={archive} className="key-press h-10 rounded-inner px-3.5 text-[14.5px] font-medium text-ink-2 transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover">
           Archive run
         </button>
-        <button type="button" onClick={deploy} className="pressable h-10 rounded-inner px-3.5 text-[14.5px] font-medium text-ink-2 transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover">
+        <button type="button" onClick={deploy} className="key-press h-10 rounded-inner px-3.5 text-[14.5px] font-medium text-ink-2 transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover">
           Deploy to staging
         </button>
       </div>

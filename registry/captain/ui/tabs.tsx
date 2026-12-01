@@ -161,13 +161,13 @@ export function Tabs({ items, value, defaultValue, onValueChange, size = "md", c
 
   const tabClass =
     size === "lg"
-      ? "relative h-10 flex-auto rounded-[9px] px-2.5 text-[15px] font-medium whitespace-nowrap sm:h-12 sm:px-5 sm:text-[17px]"
-      : "relative h-8 shrink-0 rounded-[6px] px-3 text-[13px] font-medium whitespace-nowrap";
+      ? "relative h-10 flex-auto rounded-shell px-2.5 text-[15px] font-medium whitespace-nowrap sm:h-12 sm:px-5 sm:text-[17px]"
+      : "relative h-8 shrink-0 rounded-shell px-3 text-[13px] font-medium whitespace-nowrap";
   const active = items[index];
 
   return (
     <div className={className}>
-      <div ref={wrap} className={cx("relative max-w-full", size === "lg" ? "well w-full rounded-[13px] p-1" : "w-fit")}>
+      <div ref={wrap} className={cx("relative max-w-full", size === "lg" ? "well w-full rounded-shell p-1" : "w-fit")}>
         <div role="tablist" aria-label={rest["aria-label"]} className={cx("flex", size === "lg" ? "gap-1" : "gap-0.5")}>
           {items.map((t, i) => (
             <button
@@ -205,7 +205,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, size = "md", c
           ))}
         </div>
         {/* The same labels in the ink colour, clipped to the indicator: the colour swaps exactly where the block edge is. */}
-        <motion.div aria-hidden className={cx("pointer-events-none absolute inset-0 flex bg-primary", size === "lg" ? "gap-1 rounded-[13px] p-1" : "gap-0.5")} style={{ clipPath: clip }}>
+        <motion.div aria-hidden className={cx("pointer-events-none absolute inset-0 flex bg-primary", size === "lg" ? "gap-1 rounded-shell p-1" : "gap-0.5")} style={{ clipPath: clip }}>
           {items.map((t, i) => (
             <span key={t.value} className={cx(tabClass, "grid place-items-center text-primary-ink", t.disabled && "opacity-45")}>
               {t.label}

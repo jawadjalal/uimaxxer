@@ -16,7 +16,7 @@ export default function HoldToConfirmDemo() {
         agent/pricing-table
         <motion.span
           aria-hidden="true"
-          className="absolute inset-x-[-2px] top-[54%] h-[3px] origin-left rounded-[2px] bg-danger"
+          className="absolute inset-x-[-2px] top-[54%] h-[3px] origin-left rounded-chip bg-danger"
           style={{ scaleX: reduce ? undefined : strike, opacity: reduce ? strike : 1 }}
         />
       </p>

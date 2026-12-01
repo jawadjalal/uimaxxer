@@ -128,8 +128,8 @@ export interface ActionButtonProps { kind?: "ink"; onClick?: () => void; childre
 export function ActionButton({ kind, onClick, children, k, tip, disabled }: ActionButtonProps) {
   return (
     <button type="button" onClick={onClick} title={tip} disabled={disabled} data-act={kind === "ink" ? "primary" : "secondary"}
-      className={cx("pressable inline-flex h-9 items-center gap-2 rounded-inner px-3 text-[13.5px] font-medium outline-none transition-colors duration-150 disabled:opacity-50",
-        kind === "ink" ? "bg-primary text-primary-ink focus-visible:bg-accent" : "text-ink-2 hover:bg-hover hover:text-ink focus-visible:bg-hover")}>
+      className={cx("inline-flex h-9 items-center gap-2 rounded-inner px-3 text-[13.5px] font-medium outline-none transition-colors duration-150 disabled:opacity-50",
+        kind === "ink" ? "key-ink focus-visible:bg-accent" : "text-ink-2 hover:bg-hover hover:text-ink focus-visible:bg-hover")}>
       {children}
       {k && <kbd aria-hidden="true" className={cx("tnum font-sans text-[12px]", kind === "ink" ? "opacity-55" : "text-ink-3")}>{k}</kbd>}
     </button>
@@ -150,18 +150,12 @@ export const PM = ({ add, del }: { add?: number; del?: number }) => (
 /* ---------- agent cells: one per agent, in the agent type's colour. The plan's crews and the swarm's lanes are drawn from the same cell. ---------- */
 export type CellLook = "queued" | "ready" | "working" | "needs" | "failed" | "done";
 export const AgentCell = memo(function AgentCell({ type, look, s = 24 }: { type: string; look: CellLook; s?: number }) {
-  const h = hue(type);
-  const bg =
-    look === "queued" ? undefined
-    : look === "done" ? h
-    : look === "needs" ? "var(--captain-accent)"
-    : look === "failed" ? "color-mix(in srgb, var(--captain-danger) 16%, transparent)"
-    : `color-mix(in srgb, ${h} ${look === "ready" ? 15 : 20}%, transparent)`;
+  // No tiles: the agent is its mark, in ink. State is the mark's tone, never a coloured square.
+  const color = look === "needs" ? "var(--captain-accent)" : look === "failed" ? "var(--captain-danger)" : look === "done" || look === "working" ? "var(--captain-ink)" : "var(--captain-ink-3)";
   return (
-    <span className={cx("relative grid shrink-0 place-items-center rounded-[6px] transition-[background-color,box-shadow] duration-200",
-      look === "queued" && "well", (look === "done" || look === "needs") && "shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_1px_2px_rgba(17,18,20,.18)]")}
-      style={{ width: s, height: s, background: bg, color: look === "done" || look === "needs" ? "#fff" : look === "failed" ? "var(--captain-danger)" : h }}>
-      {look === "queued" ? null : <Mark type={type} s={Math.round(s * 0.62)} work={look === "working"} ink={look === "done" || look === "needs" || look === "failed"} />}
+    <span className={cx("relative grid shrink-0 place-items-center transition-[color,opacity] duration-200", (look === "queued" || look === "ready") && "opacity-45")}
+      style={{ width: s, height: s, color }}>
+      <Mark type={type} s={Math.round(s * 0.72)} work={look === "working"} ink />
     </span>
   );
 });
@@ -200,9 +194,9 @@ export function PlainTool({ name, title, status, args, result, error, startedAt,
       <div id={id} hidden={!open} className="mt-1.5 flex flex-col gap-1.5">
         {open && (
           <>
-            <pre data-scroll="" className="well max-h-[240px] overflow-auto whitespace-pre-wrap break-all rounded-inner px-3 py-2.5 font-mono text-[12.5px] leading-[1.6] text-ink"><span className="select-none text-ink-3">$ </span>{call}</pre>
-            {error ? <div className="well rounded-inner px-3 py-2.5 text-[13.5px] text-danger">{error}</div>
-              : result !== undefined && <pre data-scroll="" className="well max-h-[200px] overflow-auto rounded-inner px-3 py-2.5 font-mono text-[12.5px] leading-[1.6] text-ink-2">{json(result)}</pre>}
+            <pre data-scroll="" className="max-h-[240px] overflow-auto whitespace-pre-wrap break-all py-1 font-mono text-[12.5px] leading-[1.6] text-ink"><span className="select-none text-ink-3">$ </span>{call}</pre>
+            {error ? <div className="py-1 text-[13.5px] text-danger">{error}</div>
+              : result !== undefined && <pre data-scroll="" className="max-h-[200px] overflow-auto py-1 font-mono text-[12.5px] leading-[1.6] text-ink-2">{json(result)}</pre>}
           </>
         )}
       </div>
@@ -226,7 +220,7 @@ export function PlainDiff({ hunks, value = {}, onValueChange, className }: DiffR
               <span className="min-w-0 flex-1 truncate"><span className="font-medium text-ink">{h.file}</span> <span className="text-ink-3">{h.header}</span></span>
               {(["accepted", "rejected"] as const).map((k) => (
                 <button key={k} type="button" aria-pressed={v === k} onClick={() => set(h.id, k)}
-                  className={cx("pressable h-7 rounded-chip px-2 text-[12.5px] font-medium outline-none transition-colors focus-visible:bg-hover",
+                  className={cx("key-press h-7 rounded-chip px-2 text-[12.5px] font-medium outline-none transition-colors focus-visible:bg-hover",
                     v === k ? (k === "accepted" ? "bg-[color-mix(in_srgb,var(--captain-success)_16%,transparent)] text-success" : "bg-[color-mix(in_srgb,var(--captain-danger)_14%,transparent)] text-danger") : "text-ink-2 hover:bg-hover")}>
                   {k === "accepted" ? "Accept" : "Reject"}
                 </button>
@@ -539,7 +533,7 @@ function TimelineBody({ block: b, state: st }: BlockProps<TimelineBlock>) {
 function ConflictBody({ block: b, state: st, act }: BlockProps<ConflictBlock>) {
   const done = st === "done" || b.picked != null;
   const side = (x: ConflictBlock["a"], k: "a" | "b") => (
-    <div className={cx("raised flex min-w-0 flex-col gap-2 rounded-inner p-3 transition-opacity duration-200", b.picked != null && b.picked !== k && "opacity-45")}>
+    <div className={cx("flex min-w-0 flex-col gap-2 py-2 transition-opacity duration-200", b.picked != null && b.picked !== k && "opacity-45")}>
       <div className="flex items-center gap-2 text-[13px]">
         <Mark type={x.agent.type} s={14} /><b className="font-medium text-ink">{x.agent.id}</b><span className="truncate text-ink-2">{x.title}</span>
         {b.picked === k && <span className="ml-auto text-success"><Icon i="check" s={12} /><span className="sr-only">(picked)</span></span>}
@@ -571,8 +565,8 @@ function ChoiceBody({ block: b, state: st, act }: BlockProps<ChoiceBlock>) {
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} disabled={!open && !on} data-opt=""
               onClick={() => { if (!open) return; setP(o.id); act("pick", o.id); }}
-              className={cx("pressable flex min-h-11 items-center gap-3 rounded-inner px-3 py-2 text-left outline-none transition-[background-color,box-shadow,opacity] duration-200",
-                on ? "raised" : open ? "hover:bg-hover focus-visible:bg-hover" : "opacity-45")}>
+              className={cx("key-press flex min-h-11 items-center gap-3 rounded-inner px-3 py-2 text-left outline-none transition-[background-color,box-shadow,opacity] duration-200",
+                on ? "key-cap" : open ? "hover:bg-hover focus-visible:bg-hover" : "opacity-45")}>
               <kbd aria-hidden="true" className="tnum w-3 font-sans text-[12.5px] text-ink-3">{i + 1}</kbd>
               <span className="flex min-w-0 flex-1 flex-col">
                 <b className="text-[14px] font-medium text-ink">{o.label}</b>
@@ -602,7 +596,7 @@ function CostBody({ block: b, state: st, act }: BlockProps<CostBlock>) {
         </div>
         <div aria-hidden="true" className="well h-3 overflow-hidden rounded-chip p-[2px]">
           <div className="flex h-full gap-[2px]" style={{ width: cap ? Math.min(100, (spent / cap) * 100) + "%" : "100%" }}>
-            {items.map((x) => <i key={x.type} className="block h-full rounded-[2px]" style={{ flex: x.cost, background: hue(x.type) }} />)}
+            {items.map((x) => <i key={x.type} className="block h-full rounded-chip" style={{ flex: x.cost, background: hue(x.type) }} />)}
           </div>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">

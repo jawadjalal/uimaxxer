@@ -53,7 +53,7 @@ function Crew({ step, live, onChange, className }: { step: PlanStep; live: boole
       {live && n < MAX && (
         // A pointer shortcut only, so it is not a button: the slider around it already takes the arrow keys.
         <motion.span layout={!reduce} transition={SPRING_LAYOUT} aria-hidden="true" onPointerDown={(e) => e.stopPropagation()} onClick={() => onChange(n + 1)}
-          className="pressable well grid size-[22px] place-items-center rounded-[6px] text-ink-3 opacity-50 transition-opacity duration-150 hover:text-ink group-hover/step:opacity-100 group-focus-within/step:opacity-100 [@media(hover:none)]:opacity-100">
+          className="key-press well grid size-[22px] place-items-center rounded-shell text-ink-3 opacity-50 transition-opacity duration-150 hover:text-ink group-hover/step:opacity-100 group-focus-within/step:opacity-100 [@media(hover:none)]:opacity-100">
           <CIcon name="plus" size={12} />
         </motion.span>
       )}
@@ -155,7 +155,7 @@ export function PlanBody({ block: b, state: st, act }: BlockProps<PlanBlock>) {
       </ol>
     );
   return (
-    <div className={cx("@container", live && "lifted rounded-shell px-2 pb-2 pt-1.5", st === "planning" && "opacity-70")}>
+    <div className={cx("@container", live && "pt-1.5", st === "planning" && "opacity-70")}>
       {list}
       <span className="sr-only" aria-live="assertive">{say}</span>
       {live && (
@@ -202,7 +202,7 @@ export function SwarmBody({ block: b, state: st, act }: BlockProps<SwarmBlock>) 
                   <motion.button key={a.id} type="button" aria-pressed={pick === a.id} aria-label={`${a.id}, ${ASTATE[a.state] || a.state}`} title={big ? undefined : `${a.id} · ${ASTATE[a.state] || a.state}`}
                     onClick={() => setPick(pick === a.id ? null : a.id)}
                     initial={st === "delegating" && !reduce ? { opacity: 0, scale: 0.5, y: -6 } : false} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ ...SPRING, delay: st === "delegating" ? d : 0 }}
-                    className={cx("pressable rounded-[6px] outline-none transition-[translate,box-shadow] duration-150 ease-snap focus-visible:brightness-110", pick === a.id && "-translate-y-[3px] shadow-lift")}>
+                    className={cx("key-press rounded-shell outline-none transition-[translate,box-shadow] duration-150 ease-snap focus-visible:brightness-110", pick === a.id && "-translate-y-[3px] shadow-lift")}>
                     <AgentCell type={a.type} look={a.state as CellLook} s={big ? 10 : 24} />
                   </motion.button>
                 );
@@ -218,7 +218,7 @@ export function SwarmBody({ block: b, state: st, act }: BlockProps<SwarmBlock>) 
         );
       })}
       {ask && st === "waiting" && (
-        <div className="raised mt-2 rounded-shell p-3">
+        <div className="mt-3">
           <div className="flex items-start gap-2 text-[14px] leading-snug">
             <span className="mt-0.5"><Mark type={ask.from.type} s={16} /></span>
             <p><b className="font-medium text-ink">{ask.from.id}</b> <span className="text-ink-2">{ask.text}</span></p>

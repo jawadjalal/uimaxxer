@@ -244,7 +244,7 @@ export function ScrubNumber({
             id={id}
             {...grab}
             className={cx(
-              "relative flex h-12 shrink-0 touch-pan-y items-center gap-2 rounded-[10px] pr-4 pl-3 text-[17px] font-medium whitespace-nowrap",
+              "relative flex h-12 shrink-0 touch-pan-y items-center gap-2 rounded-shell pr-4 pl-3 text-[17px] font-medium whitespace-nowrap",
               "transition-[scale,background-color,box-shadow,color] duration-150 ease-snap before:absolute before:-inset-1.5 before:content-['']",
               disabled ? "cursor-not-allowed text-ink-3" : "cursor-ew-resize text-ink",
               scrubbing ? "well scale-[0.97]" : "raised hover:bg-band",
@@ -275,7 +275,7 @@ export function ScrubNumber({
           <motion.div className="absolute inset-0" initial={false} animate={{ opacity: scrubbing ? 1 : 0.55 }} transition={{ duration: 0.16, ease: EASE }}>
             {ticks}
           </motion.div>
-          <span className="absolute inset-y-0 left-1/2 -ml-px w-[3px] rounded-[2px] bg-accent" />
+          <span className="absolute inset-y-0 left-1/2 -ml-px w-[3px] rounded-chip bg-accent" />
         </div>
       </div>
     );
@@ -298,7 +298,7 @@ export function ScrubNumber({
           "relative z-10 flex h-full shrink-0 touch-pan-y items-center gap-2 whitespace-nowrap select-none",
           "rounded-l-inner pr-3 pl-2.5 text-[13px]",
           "transition-colors duration-150 before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']",
-          "after:inset-[3px] after:rounded-[6px]",
+          "after:inset-[3px] after:rounded-shell",
           "after:absolute after:-z-10 after:bg-press after:opacity-0 after:transition-opacity after:duration-150 after:content-['']",
           disabled ? "cursor-not-allowed text-ink-3" : "cursor-ew-resize text-ink-2 hover:text-ink",
           scrubbing && "text-ink after:opacity-100",
